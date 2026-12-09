@@ -2,7 +2,8 @@
 
 Application de lecture biblique quotidienne du **Centre Missionnaire Philadelphie de Lubumbashi**.
 C'est une application web installable (PWA) : on l'ouvre via un lien, puis on l'ajoute à l'écran d'accueil du téléphone, Android ou iPhone. Elle fonctionne ensuite comme une application.
-n**Ouvrir l'application : https://akilitech-akl.github.io/philapp/**
+
+**Ouvrir l'application : https://akilitech-akl.github.io/philapp/**
 
 ## Fonctionnalités
 
