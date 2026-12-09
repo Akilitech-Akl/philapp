@@ -10,7 +10,7 @@ const CHANNELS = [
 ];
 
 const decode = s => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-const pick = (xml, tag) => { const m = xml.match(new RegExp(`<${tag}[^>]*>([\s\S]*?)</${tag}>`)); return m ? decode(m[1].trim()) : ""; };
+const pick = (xml, tag) => { const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)); return m ? decode(m[1].trim()) : ""; };
 
 function classify(title) {
   const t = title.toLowerCase();
@@ -33,9 +33,16 @@ function cleanTitle(title) {
 const eventName = title => title.split("|")[0].trim().replace(/\s+\d{4}$/, m => m);
 
 async function youtube(ch) {
-  const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${ch.id}`, { headers: { "user-agent": "Mozilla/5.0 Philapp feed" } });
-  if (!r.ok) throw new Error(`YouTube ${ch.id} : ${r.status}`);
-  const xml = await r.text();
+  const urls = [`https://www.youtube.com/feeds/videos.xml?channel_id=${ch.id}`, `https://www.youtube.com/feeds/videos.xml?playlist_id=UU${ch.id.slice(2)}`];
+  let xml = "";
+  for (let i = 0; i < 6 && !xml.includes("<entry>"); i++) {
+    try {
+      const r = await fetch(urls[i % 2], { headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "accept-language": "fr-FR,fr;q=0.9" } });
+      if (r.ok) xml = await r.text(); else console.warn(`YouTube ${ch.id} : ${r.status}`);
+    } catch (e) { console.warn(e.message); }
+    if (!xml.includes("<entry>")) await new Promise(res => setTimeout(res, 3000));
+  }
+  if (!xml.includes("<entry>")) throw new Error(`YouTube ${ch.id} : aucune réponse`);
   return xml.split("<entry>").slice(1).map(e => {
     const title = pick(e, "title");
     return {
