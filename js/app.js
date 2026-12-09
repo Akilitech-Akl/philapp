@@ -2,7 +2,7 @@
 (function () {
   const app = document.getElementById("app");
   const NAV = [["today", "#/", "home"], ["bible", "#/bible", "book"], ["plan", "#/plan", "plan"], ["journal", "#/journal", "journal"], ["media", "#/media", "media"], ["church", "#/church", "church"]];
-  const TABS = ["today", "bible", "plan", "journal", "church"];
+  const TABS = ["today", "bible", "plan", "media", "church"];
 
   const ROUTES = [
     [/^$|^today$/, "today", () => VIEWS.today(), () => VIEWS.today.mount()],
@@ -28,7 +28,7 @@
     const tabs = NAV.filter(n => TABS.includes(n[0]));
     return `<div class="shell">
       <nav class="rail" aria-label="Navigation">
-        <a class="brand" href="#/" style="padding-left:10px"><img src="icons/logo.svg" alt=""><span><b>Philapp</b><small>${esc(CHURCH.short)}</small></span></a>
+        <a class="brand" href="#/" style="padding-left:10px"><img src="icons/logo.svg" alt=""><span>${wordmark("sm")}<small>${esc(CHURCH.short)}</small></span></a>
         ${NAV.map(([k, h, ic]) => `<a href="${h}" class="${active === k ? "on" : ""}">${icon(ic)}${esc(t(k))}</a>`).join("")}
         <a href="#/settings" class="${active === "settings" ? "on" : ""}">${icon("settings")}${esc(t("settings"))}</a>
         <span class="grow"></span>
@@ -36,7 +36,7 @@
       </nav>
       <main class="main" id="view">${body}</main>
       <nav class="tabbar" aria-label="Navigation">
-        ${tabs.map(([k, h, ic]) => `<a class="tab${active === k || (k === "church" && (active === "media" || active === "settings")) ? " on" : ""}" href="${h}">${icon(ic)}<span>${esc(t(k))}</span></a>`).join("")}
+        ${tabs.map(([k, h, ic]) => `<a class="tab${active === k || (k === "church" && active === "settings") || (k === "today" && active === "journal") ? " on" : ""}" href="${h}">${icon(ic)}<span>${esc(t(k))}</span></a>`).join("")}
       </nav>
     </div>`;
   }
@@ -339,4 +339,14 @@
     navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.url) location.hash = e.data.url; });
   }
   Alarm.check();
+})();
+
+/* Déverrouille la voix et le son dès le premier geste, pour que le réveil
+   puisse lancer la lecture audio tout seul plus tard dans la session. */
+(function () {
+  const unlock = () => {
+    try { if ("speechSynthesis" in window && !speechSynthesis.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
+    try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const c = new C(); c.resume && c.resume(); setTimeout(() => c.close && c.close(), 300); } } catch (e) {}
+  };
+  document.addEventListener("pointerdown", unlock, { once: true, capture: true });
 })();

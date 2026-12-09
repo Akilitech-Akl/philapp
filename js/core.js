@@ -193,6 +193,8 @@
   }
   window.Alarm = {
     open: false,
+    /* Réveil audio : une courte sonnerie, puis la lecture du jour commence
+       d'elle-même, verset après verset (ex. « Psaume 1 » → v.1, v.2…). */
     async ring(test) {
       if (this.open) return;
       this.open = true;
@@ -200,39 +202,101 @@
       const { m, d } = todayMD(now);
       const vref = verseOfDay(m, d);
       const e = planEntry(m, d);
+      const lang = vlang();
       const el = document.createElement("div");
       el.className = "alarm"; el.id = "alarm";
       el.innerHTML = `
-        <div class="lbl">${esc(t("alarm"))}</div>
-        <div class="clock">${now.toTimeString().slice(0, 5)}</div>
-        <div class="muted" style="color:#B9C5E8;margin-top:8px">${esc(t("good_morning"))}${S.name ? ", " + esc(S.name.split(" ")[0]) : ""}</div>
+        <div class="al-top">
+          <div class="lbl">${esc(t("alarm"))}</div>
+          <div class="clock">${now.toTimeString().slice(0, 5)}</div>
+          <div class="hi">${esc(t("good_morning"))}${S.name ? ", " + esc(S.name.split(" ")[0]) : ""}</div>
+        </div>
         <div class="mid">
-          <div class="ring"><svg viewBox="0 0 24 24" width="46" height="46" aria-hidden="true"><path d="M12 3c3.5 4 5.5 7 5 10.5-.5 3.5-2.7 6-5 6s-4.5-2.5-5-6C6.5 10 8.5 7 12 3Z" fill="#D9A441"/><path d="M12 11c1.4 1.6 2 2.9 1.8 4.2-.2 1.3-1 2.1-1.8 2.1s-1.6-.8-1.8-2.1C10 13.9 10.6 12.6 12 11Z" fill="#0B1F4D" opacity=".35"/></svg></div>
-          <blockquote style="margin-top:28px" id="al-text"><span class="skeleton" style="display:block;opacity:.3"></span></blockquote>
-          <div class="ref">${esc(refLabel(vref))} · ${esc(versionById(S.version).short)}</div>
-          <div class="todo">${esc(t("reading_of_day"))} : ${esc(readingLabel(e))}</div>
+          <div class="now"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="al-ref">${esc(e && e.c ? t("catchup") : readingLabel(e))}</span></div>
+          <blockquote id="al-text"><span class="skeleton" style="display:block;opacity:.3"></span><span class="skeleton" style="display:block;width:70%;opacity:.3"></span></blockquote>
+          <div class="al-prog"><i id="al-bar"></i></div>
+          <div class="al-player">
+            <button class="al-pbtn" data-a="prev" aria-label="${esc(t("prev"))}">${icon("left")}</button>
+            <button class="al-pbtn al-main" data-a="toggle" id="al-play" aria-label="${esc(t("listen"))}">${icon("pause", "lg")}</button>
+            <button class="al-pbtn" data-a="next" aria-label="${esc(t("next"))}">${icon("right")}</button>
+          </div>
+          <div class="tap" id="al-tap" hidden>${esc(t("tap_to_listen"))}</div>
         </div>
         <div class="acts">
-          <button class="btn ghost" data-a="listen">${icon("speaker", "sm")} ${esc(t("listen_again"))}</button>
           <button class="btn ghost" data-a="snooze">${icon("alarm", "sm")} ${esc(t("snooze"))}</button>
+          <button class="btn ghost" data-a="stop">${icon("x", "sm")} ${esc(t("dismiss"))}</button>
           <button class="btn stop" data-a="start">${icon("book", "sm")} ${esc(t("stop_alarm"))}</button>
-          <button class="btn ghost" data-a="stop" style="grid-column:1/-1;height:44px;border:0">${esc(t("dismiss"))}</button>
         </div>`;
       document.body.appendChild(el);
-      let text = "";
-      try { text = (await Bible.verses(S.version, vref)).map(x => Bible.clean(x.t)).join(" "); } catch (err) { text = ""; }
-      $("#al-text", el).textContent = text ? "« " + text + " »" : refLabel(vref);
-      const say = () => Speech.speak([{ id: 0, text: `${S.lang === "en" ? "Verse of the day" : "Verset du jour"}. ${refLabel(vref, vlang())}. ${text}. ${t("reading_of_day")} : ${readingLabel(e, vlang())}.` }]);
+      let wake = null;
+      try { wake = await navigator.wakeLock?.request("screen"); } catch (err) {}
+
+      /* File de lecture : verset du jour (jour de rattrapage) ou chapitres du jour */
+      const items = [];
+      const ver = versionById(S.version);
+      const chapters = e && e.p ? e.p.flatMap(([b, chs]) => chs.map(c => [b, c])) : [];
+      const greet = `${t("wake_hello")}${S.name ? " " + S.name.split(" ")[0] : ""}. `;
+      try {
+        if (chapters.length) {
+          const all = await Promise.all(chapters.map(([b, c]) => Bible.chapter(S.version, b, c).catch(() => [])));
+          chapters.forEach(([b, c], i) => {
+            const label = refLabel({ b, c }, lang);
+            all[i].forEach((x, j) => items.push({ id: items.length, ref: `${label}:${x.v}`, show: Bible.clean(x.t),
+              text: (j === 0 ? (items.length === 0 ? greet + t("reading_of_day") + ". " : "") + label + ". " : "") + Bible.clean(x.t) }));
+          });
+        }
+        if (!items.length) {
+          const vs = await Bible.verses(S.version, vref);
+          const txt = vs.map(x => Bible.clean(x.t)).join(" ");
+          items.push({ id: 0, ref: refLabel(vref, lang), show: txt, text: `${greet}${t("verse_of_day")}. ${refLabel(vref, lang)}. ${txt}` });
+        }
+      } catch (err) {}
+      if (!items.length) items.push({ id: 0, ref: refLabel(vref, lang), show: refLabel(vref, lang), text: greet + refLabel(vref, lang) });
+
+      let idx = 0, playing = false, closed = false;
+      const show = i => {
+        const it = items[i]; if (!it) return;
+        $("#al-ref", el).textContent = `${it.ref} · ${ver.short}`;
+        const q = $("#al-text", el); q.classList.remove("in"); void q.offsetWidth;
+        q.textContent = it.show; q.classList.add("in");
+        $("#al-bar", el).style.width = ((i + 1) / items.length * 100).toFixed(1) + "%";
+      };
+      const setBtn = () => { $("#al-play", el).innerHTML = icon(playing ? "pause" : "play", "lg"); el.classList.toggle("paused", !playing); };
+      const play = (from = idx) => {
+        if (closed) return;
+        clearInterval(chimeTimer);
+        idx = Math.max(0, Math.min(from, items.length - 1));
+        playing = true; setBtn(); show(idx);
+        $("#al-tap", el).hidden = true;
+        const run = { done: false };
+        this._run = run;
+        Speech.speak(items.slice(idx), {
+          lang,
+          onVerse: id => { if (id == null || run.done) return; idx = id; show(id); },
+          onEnd: () => { if (this._run !== run || run.done) return; run.done = true; if (Speech.idx >= Speech.queue.length && playing) { playing = false; setBtn(); } }
+        });
+        /* Si le navigateur bloque la voix sans geste de l'utilisateur, on invite à toucher l'écran */
+        setTimeout(() => { if (!closed && playing && "speechSynthesis" in window && !speechSynthesis.speaking) { playing = false; setBtn(); $("#al-tap", el).hidden = false; } }, 2500);
+      };
+      const pause = () => { playing = false; if (this._run) this._run.done = true; Speech.stop(); setBtn(); show(idx); };
+      show(0);
+
       if (S.alarm.sound) { chime(); chimeTimer = setInterval(chime, 4500); }
-      if (S.alarm.voice) setTimeout(() => { clearInterval(chimeTimer); say(); }, S.alarm.sound ? 6000 : 300);
+      if (S.alarm.voice) setTimeout(() => play(0), S.alarm.sound ? 2600 : 200);
+      else { playing = false; setBtn(); }
+
       const close = (kind) => {
-        clearInterval(chimeTimer); Speech.stop(); el.remove(); this.open = false;
-        if (!test) { S.alarmLog.unshift({ at: Date.now(), ref: refLabel(vref, "fr"), kind }); S.alarmLog = S.alarmLog.slice(0, 120); save(); }
+        closed = true; clearInterval(chimeTimer); if (this._run) this._run.done = true; Speech.stop(); el.remove(); this.open = false;
+        try { wake && wake.release(); } catch (err) {}
+        if (!test) { S.alarmLog.unshift({ at: Date.now(), ref: readingLabel(e, "fr") || refLabel(vref, "fr"), kind }); S.alarmLog = S.alarmLog.slice(0, 120); save(); }
       };
       el.addEventListener("click", ev => {
-        const a = ev.target.closest("[data-a]"); if (!a) return;
+        const a = ev.target.closest("[data-a]");
+        if (!a) { if (!playing && !$("#al-tap", el).hidden) play(idx); return; }
         const k = a.dataset.a;
-        if (k === "listen") { clearInterval(chimeTimer); say(); }
+        if (k === "toggle") playing ? pause() : play(idx);
+        if (k === "prev") play(idx - 1);
+        if (k === "next") play(idx + 1);
         if (k === "snooze") { S.alarm.snoozeUntil = Date.now() + 10 * 60 * 1000; save(); close("snooze"); toast(t("snoozed")); }
         if (k === "start") { close("read"); location.hash = `#/read/${m + 1}/${d}`; }
         if (k === "stop") close("stop");
@@ -288,3 +352,10 @@
   setInterval(() => Alarm.check(), 15000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) Alarm.check(); });
 })();
+
+/* ---------- Identité : lettrage et logos partenaires ---------- */
+window.wordmark = (cls = "") => `<span class="wordmark ${cls}" role="img" aria-label="Philapp"><span class="wm" aria-hidden="true">Phil<span class="a">app</span></span><svg class="sw" viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M3 17C62 3 148 1 214 8 150 6 66 9 3 17Z"/><path d="M226 1.5c3.4 3.9 5 6.6 4.6 9.3-.4 2.6-2.3 4.1-4.6 4.1s-4.2-1.5-4.6-4.1c-.4-2.7 1.2-5.4 4.6-9.3Z"/></svg></span>`;
+window.partners = () => `<div class="partners" aria-label="CMP Lubumbashi · Cénacle">
+  <div class="pg"><img src="icons/partners/logo_cmp.png" alt="CMP Lubumbashi" width="46" height="47"><img src="icons/partners/logo_ad.png" alt="Assemblées de Dieu" width="40" height="46"><span>Centre Missionnaire<br>Philadelphie Lubumbashi</span></div>
+  <div class="pg"><img src="icons/partners/logo_cenacle.png" alt="Cénacle" width="72" height="46"><span class="cen">Cénacle<small>CMP Lubumbashi</small></span></div>
+</div>`;

@@ -468,12 +468,27 @@ button.row:hover, a.row:hover { background: var(--surface-2); }
   position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; padding: 48px 24px calc(28px + var(--safe-b));
   color: #fff; text-align: center; background: radial-gradient(100% 70% at 50% 0%, #2C4FB0 0%, #0B1F4D 55%, #050C24 100%);
 }
-.alarm .clock { font-family: var(--serif); font-size: 76px; font-weight: 500; letter-spacing: -.03em; line-height: 1; margin-top: 18px; }
+.alarm .clock { font-family: var(--serif); font-size: 64px; font-weight: 500; letter-spacing: -.03em; line-height: 1; margin-top: 14px; }
 .alarm .lbl { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-weight: 800; }
-.alarm .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 520px; margin: 0 auto; }
-.alarm blockquote { font-family: var(--serif); font-size: 22px; line-height: 1.5; margin: 0; }
-.alarm .ref { color: var(--gold); font-weight: 700; margin-top: 12px; }
-.alarm .todo { margin-top: 26px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.08); font-weight: 650; }
+.alarm .hi { color: #B9C5E8; margin-top: 8px; font-size: 15px; }
+.alarm .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 560px; width: 100%; margin: 0 auto; padding: 18px 0; min-height: 0; }
+.alarm .now { display: inline-flex; align-items: center; gap: 10px; align-self: center; padding: 8px 14px; border-radius: 99px; background: rgba(217,164,65,.14); color: var(--gold); font-weight: 750; font-size: 13.5px; letter-spacing: .02em; }
+.alarm .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+.alarm .eq i { width: 3px; background: var(--gold); border-radius: 2px; animation: eq 1s ease-in-out infinite; }
+.alarm .eq i:nth-child(2) { animation-delay: .2s; } .alarm .eq i:nth-child(3) { animation-delay: .4s; }
+.alarm.paused .eq i { animation: none; height: 4px; }
+@keyframes eq { 0%,100% { height: 4px; } 50% { height: 12px; } }
+.alarm blockquote { font-family: var(--serif); font-size: 23px; line-height: 1.55; margin: 22px 0 0; max-height: 38vh; overflow: auto; scrollbar-width: none; }
+.alarm blockquote.in { animation: fadein .5s ease both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.alarm .al-prog { height: 3px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 26px auto 0; width: 100%; max-width: 320px; overflow: hidden; }
+.alarm .al-prog i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .4s; }
+.alarm .al-player { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 22px; }
+.alarm .al-pbtn { flex: none; padding: 0; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: none; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.alarm .al-pbtn.al-main { width: 76px; height: 76px; border: 0; background: var(--gold); color: var(--navy); box-shadow: 0 0 0 10px rgba(217,164,65,.14); }
+.alarm.paused .al-pbtn.al-main { animation: pulse 1.8s infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(217,164,65,.45); } 50% { box-shadow: 0 0 0 16px rgba(217,164,65,0); } }
+.alarm .tap { margin-top: 14px; color: #DCE3F7; font-size: 14px; }
 .alarm .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; width: 100%; margin: 0 auto; }
 .alarm .acts .btn { height: 54px; border-radius: 16px; }
 .alarm .acts .stop { grid-column: 1 / -1; background: #fff; color: var(--navy); }
@@ -487,3 +502,32 @@ button.row:hover, a.row:hover { background: var(--surface-2); }
 @keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .foot-note { font-size: 12px; color: var(--muted); text-align: center; margin: 32px 0 8px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ── Lettrage Philapp ─────────────────────────────────────────── */
+.wordmark { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1; --wm: 30px; }
+.wordmark .wm { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: var(--wm); letter-spacing: -.035em; font-variation-settings: "opsz" 144; color: currentColor; padding-right: .08em; }
+.wordmark .wm .a { color: var(--gold); font-weight: 500; }
+.wordmark .sw { width: calc(var(--wm) * 2.9); height: calc(var(--wm) * .3); margin-top: calc(var(--wm) * -.06); margin-left: calc(var(--wm) * .06); fill: var(--gold); overflow: visible; }
+.wordmark.xs { --wm: 17px; }
+.wordmark.sm { --wm: 24px; }
+.wordmark.lg { --wm: 46px; }
+.wordmark.xl { --wm: 58px; }
+.rail .brand > span { display: flex; flex-direction: column; align-items: flex-start; }
+.rail .brand .wordmark { margin-bottom: 2px; color: var(--ink); }
+.onb .hero .wordmark { margin: 14px auto 0; align-items: center; color: var(--ink); }
+.onb .hero .wordmark .sw { margin-left: 0; }
+.foot-note .wordmark { align-items: center; }
+.foot-note .wordmark .sw { margin-left: 0; }
+
+/* ── Logos partenaires (CMP · Assemblées de Dieu · Cénacle) ───── */
+.partners { margin-top: 34px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 28px; padding: 18px 20px; border-radius: 20px; background: var(--navy); color: #fff; }
+.partners .pg { display: flex; align-items: center; gap: 10px; }
+.partners img { height: 46px; width: auto; object-fit: contain; }
+.partners span { font-size: 11px; line-height: 1.35; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; color: #E6EBF8; }
+.partners .cen { font-family: var(--sans); font-size: 19px; font-weight: 300; letter-spacing: .06em; text-transform: uppercase; line-height: 1; color: #fff; }
+.partners .cen small { display: block; font-size: 10px; letter-spacing: .1em; color: #AFBCE0; margin-top: 4px; font-weight: 400; }
+.partners + .foot-note { margin-top: 16px; }
+.splash .partners { position: absolute; left: 0; right: 0; bottom: calc(20px + var(--safe-b)); margin: 0 auto; background: none; padding: 0 16px; animation: rise .9s .45s both; }
+.splash .partners img { width: auto; height: 40px; margin: 0; border-radius: 0; box-shadow: none; animation: none; }
+.splash .wordmark { color: #fff; align-items: center; animation: rise .9s .1s cubic-bezier(.2,.8,.2,1) both; }
+.splash .wordmark .sw { margin-left: 0; }

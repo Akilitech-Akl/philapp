@@ -125,7 +125,7 @@
         <div class="hscroll">${media.map(mediaCard).join("")}</div>
       </section>` : ""}
 
-      <p class="foot-note">${esc(C().name)} · ${esc(C().city)}</p>
+      ${partners()}
     </div>`;
   };
   V.today.mount = async () => {
@@ -577,7 +577,7 @@
       </section>
 
       <section class="section"><div class="section-head"><h2>${esc(t("follow"))}</h2></div>${socialsHtml()}</section>
-      <p class="foot-note">${esc(c.name)} · ${esc(c.city)}</p>
+      ${partners()}
     </div>`;
   };
 
@@ -626,7 +626,7 @@
           <label class="row" style="cursor:pointer"><span class="badge-ico">${icon("refresh", "sm")}</span><div class="t"><b>${esc(t("import"))}</b></div><input type="file" accept="application/json" data-act="import" hidden></label>
         </div>
       </div>
-      <p class="foot-note">Philapp · ${esc(C().short)}<br>${esc(t("footer"))}</p>
+      ${partners()}<p class="foot-note">${wordmark("xs")}<br>${esc(t("footer"))}</p>
     </div>`;
   };
   function statsHtml() {
@@ -692,7 +692,7 @@
     const step = +(new URLSearchParams(q || "").get("s") || 0);
     const dots = `<div class="dots">${[0, 1, 2].map(i => `<i class="${i <= step ? "on" : ""}"></i>`).join("")}</div>`;
     if (step === 0) return `<div class="onb"><div class="hero">
-      <img src="icons/logo.svg" alt="">${dots}
+      <img src="icons/logo.svg" alt="">${wordmark("lg")}${dots}
       <h1 class="h-xl">${esc(t("onb_1_t"))}</h1><p class="muted" style="margin-top:12px;line-height:1.65;font-size:16px">${esc(t("onb_1_p"))}</p>
       <div class="seg" style="margin-top:24px"><button class="${L() === "fr" ? "on" : ""}" data-act="lang" data-v="fr">Français</button><button class="${L() === "en" ? "on" : ""}" data-act="lang" data-v="en">English</button></div>
       </div><div class="actions"><a class="btn block" href="#/onboarding?s=1" style="height:52px">${esc(t("onb_cta"))}</a>

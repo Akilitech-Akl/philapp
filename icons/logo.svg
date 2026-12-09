@@ -4,17 +4,33 @@
       <stop offset="0" stop-color="#1B3A8A"/>
       <stop offset="1" stop-color="#0B1F4D"/>
     </linearGradient>
+    <radialGradient id="glow" cx="256" cy="262" r="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4CD72" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#D9A441" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#D9A441" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#F4CD72"/>
+      <stop offset="0" stop-color="#FBE3A6"/>
       <stop offset="1" stop-color="#D9A441"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <!-- Porte ouverte (Apocalypse 3:8) -->
-  <path d="M164 404V236a92 92 0 0 1 184 0v168" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/>
-  <!-- Flamme de la lampe -->
-  <path d="M256 232c30 36 46 64 42 94-4 30-22 46-42 46s-38-16-42-46c-4-30 12-58 42-94z" fill="url(#fl)"/>
-  <path d="M256 300c12 14 18 26 16 38-2 12-8 18-16 18s-14-6-16-18c-2-12 4-24 16-38z" fill="#0B1F4D" opacity=".35"/>
-  <!-- Seuil / livre ouvert -->
-  <path d="M120 404h272" stroke="#fff" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="256" cy="262" r="150" fill="url(#glow)"/>
+  <!-- La lampe (Psaume 119:105) -->
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="96" r="15" stroke-width="11"/>
+    <path d="M256 111v29" stroke-width="9"/>
+    <path d="M228 140h56l22 26H206z" fill="#fff" stroke-width="8"/>
+    <path d="M214 178h84l16 30v84l-16 30h-84l-16-30v-84z" stroke-width="13"/>
+    <path d="M208 336h96" stroke-width="16"/>
+  </g>
+  <path d="M256 204c24 28 36 50 33 72-3 22-17 34-33 34s-30-12-33-34c-3-22 9-44 33-72z" fill="url(#fl)"/>
+  <path d="M256 258c10 12 15 21 13 31-2 9-7 14-13 14s-11-5-13-14c-2-10 3-19 13-31z" fill="#fff" opacity=".7"/>
+  <!-- Le Livre ouvert -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M256 412c-36-26-88-34-150-24" stroke="#fff" stroke-width="12"/>
+    <path d="M256 412c36-26 88-34 150-24" stroke="#fff" stroke-width="12"/>
+    <path d="M256 436c-38-22-90-28-150-20M256 436c38-22 90-28 150-20" stroke="#D9A441" stroke-width="9"/>
+    <path d="M256 384v52" stroke="#fff" stroke-width="8"/>
+  </g>
 </svg>

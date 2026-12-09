@@ -14,18 +14,25 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500;1,9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
   <div>
     <img src="icons/logo.svg" alt="">
-    <h1>Philapp</h1>
+    <h1 class="wordmark xl" aria-label="Philapp"><span class="wm" aria-hidden="true">Phil<span class="a">app</span></span><svg class="sw" viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M3 17C62 3 148 1 214 8 150 6 66 9 3 17Z"/><path d="M226 1.5c3.4 3.9 5 6.6 4.6 9.3-.4 2.6-2.3 4.1-4.6 4.1s-4.2-1.5-4.6-4.1c-.4-2.7 1.2-5.4 4.6-9.3Z"/></svg></h1>
     <div class="sub">Centre Missionnaire Philadelphie · Lubumbashi</div>
-    <blockquote>« Voici, j'ai mis devant toi une porte ouverte, que personne ne peut fermer. »<cite>APOCALYPSE 3:8</cite></blockquote>
+    <blockquote id="splash-verse">« En attendant ma venue, consacre-toi à la lecture (personnelle et publique) des Écritures, à la prédication, à l'exhortation et à l'enseignement. »<cite>1 TIMOTHÉE 4:13</cite></blockquote>
+  </div>
+  <div class="partners">
+    <div class="pg"><img src="icons/partners/logo_cmp.png" alt="CMP Lubumbashi"><img src="icons/partners/logo_ad.png" alt="Assemblées de Dieu"></div>
+    <div class="pg"><img src="icons/partners/logo_cenacle.png" alt="Cénacle"></div>
   </div>
 </div>
+<script>
+  try { if ((JSON.parse(localStorage.getItem("philapp:v1")) || {}).lang === "en") document.getElementById("splash-verse").innerHTML = "“Until I get there, focus on reading the Scriptures to the church, encouraging the believers, and teaching them.”<cite>1 TIMOTHY 4:13 (NLT)</cite>"; } catch (e) {}
+</script>
 <div id="app"></div>
 <noscript><p style="padding:24px">Philapp a besoin de JavaScript pour fonctionner.</p></noscript>
 <script src="js/books.js"></script>
