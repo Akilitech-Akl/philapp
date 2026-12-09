@@ -1,0 +1,39 @@
+name: Mise à jour automatique des contenus (YouTube / Facebook)
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # toutes les 30 minutes
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/fetch-feed.mjs", ".github/workflows/feed.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Récupérer les dernières publications
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_TOKEN: ${{ secrets.FB_TOKEN }}
+        run: node scripts/fetch-feed.mjs
+      - name: Publier si quelque chose a changé
+        run: |
+          if [ -n "$(git status --porcelain data)" ]; then
+            git config user.name "philapp-bot"
+            git config user.email "philapp-bot@users.noreply.github.com"
+            git add data
+            git commit -m "Contenus : mise à jour automatique"
+            git push
+          fi

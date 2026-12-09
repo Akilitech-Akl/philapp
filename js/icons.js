@@ -62,3 +62,17 @@ window.icon = (name, cls = "") => {
   const filled = /class="f"/.test(p) && !/stroke/.test(name);
   return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${p.replace(/class="f"/g, 'fill="currentColor" stroke="none"')}</svg>`;
 };
+Object.assign(window.ICONS, {
+  image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',
+  logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="m10 16-4-4 4-4M6 12h10"/>',
+  lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  wall: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 6h4"/><path d="M9 12.5h6M9 15.5h4"/>',
+  sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
+  bookopen: '<path d="M2.5 5.5c3-1 6-1 9.5 1.5 3.5-2.5 6.5-2.5 9.5-1.5v13c-3-1-6-1-9.5 1.5C8.5 17.5 5.5 17.5 2.5 18.5Z"/><path d="M12 7v13"/>',
+  aa: '<path d="M3 18 8 6l5 12M4.8 14h6.4"/><path d="M15 18v-.5M21 18v-5.5a3 3 0 0 0-5.6-1.5M21 14.5c-3.5 0-6 .6-6 2.2 0 1 .8 1.6 2 1.6 2.3 0 4-1.6 4-3.8"/>',
+  yv: '<path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5Z"/><path d="m8.5 8 3.5 5 3.5-5M12 13v3.5"/>',
+  chat2: '<path d="M21 12a8 8 0 0 1-11.8 7L4 20.5l1.5-4.8A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14h4"/>',
+  google: '<path stroke="none" fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z"/><path stroke="none" fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path stroke="none" fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.1L6.4 14Z"/><path stroke="none" fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.4 3-4.1 5.6-4.1Z"/>'
+});

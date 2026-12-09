@@ -1,8 +1,8 @@
 /* Service worker Philapp : application disponible hors ligne. */
-const VERSION = "philapp-v4";
+const VERSION = "philapp-v5";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/app.css",
-  "js/books.js", "js/plan.js", "js/church.js", "js/i18n.js", "js/icons.js", "js/bible.js", "js/core.js", "js/views.js", "js/app.js",
+  "js/books.js", "js/plan.js", "js/church.js", "js/i18n.js", "js/icons.js", "js/bible.js", "js/core.js", "js/config.js", "js/extras.js", "js/views.js", "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png",
   "icons/partners/logo_cmp.png", "icons/partners/logo_ad.png", "icons/partners/logo_cenacle.png"
 ];

@@ -4,7 +4,7 @@
   const DEFAULTS = {
     onboarded: false, name: "", assembly: "CMP Lubumbashi", photo: "",
     lang: (navigator.language || "fr").startsWith("en") ? "en" : "fr",
-    plan: "fr", version: "", theme: "auto", size: 19, rate: 1, showStrong: true,
+    plan: "fr", version: "", theme: "auto", size: 18, rate: 1, showStrong: true, uiScale: 1, lh: 1.8, font: "serif", voiceName: "", user: null,
     done: {}, notes: [], hl: {}, fav: {}, last: null,
     alarm: { on: false, time: "05:30", days: [0, 1, 2, 3, 4, 5, 6], sound: true, voice: true, lastFired: "", snoozeUntil: 0 },
     alarmLog: []
@@ -29,11 +29,13 @@
   /* ---------- Thème ---------- */
   window.applyTheme = () => {
     const r = document.documentElement;
-    if (S.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", S.theme);
-    r.style.setProperty("--read-size", S.size + "px");
-    r.lang = S.lang;
     const dark = S.theme === "dark" || (S.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#070D1F" : "#F5F6FA";
+    r.setAttribute("data-theme", dark ? "dark" : "light");
+    r.style.setProperty("--read-size", S.size + "px");
+    r.style.setProperty("--read-lh", S.lh || 1.8);
+    r.style.setProperty("--ui-scale", S.uiScale || 1);
+    r.lang = S.lang;
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#14110E" : "#FBF7F1";
   };
 
   /* ---------- Livres & références ---------- */
@@ -149,7 +151,16 @@
     voiceFor(lang) {
       const vs = speechSynthesis.getVoices();
       const want = lang === "en" ? "en" : lang === "sw" ? "sw" : "fr";
-      return vs.find(v => v.lang.toLowerCase().startsWith(want) && /google|natural|neural|premium/i.test(v.name)) || vs.find(v => v.lang.toLowerCase().startsWith(want)) || null;
+      const mine = S.voiceName && vs.find(v => v.name === S.voiceName && v.lang.toLowerCase().startsWith(want));
+      if (mine) return mine;
+      return Speech.ranked(want)[0] || null;
+    },
+    /* Classe les voix de la plus naturelle Ã  la plus robotique */
+    ranked(want) {
+      const score = v => (/natural|neural|online|premium|enhanced|wavenet/i.test(v.name) ? 40 : 0) + (/google/i.test(v.name) ? 20 : 0)
+        + (/denise|vivienne|henri|eloise|remy|aria|jenny|guy|sonia|libby/i.test(v.name) ? 10 : 0) + (v.localService ? 0 : 5)
+        + (/-(FR|CD|BE|CA)/i.test(v.lang) ? 2 : 0) - (/espeak|compact|robot/i.test(v.name) ? 50 : 0);
+      return speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(want)).sort((a, b) => score(b) - score(a));
     },
     speak(items, { lang = vlang(), onVerse, onEnd, rate } = {}) {
       if (!("speechSynthesis" in window)) { toast("Synthèse vocale indisponible sur cet appareil"); return; }
@@ -165,7 +176,7 @@
       const u = new SpeechSynthesisUtterance(it.text);
       const v = this.voiceFor(this.lang); if (v) u.voice = v;
       u.lang = v ? v.lang : (this.lang === "en" ? "en-US" : this.lang === "sw" ? "sw-KE" : "fr-FR");
-      u.rate = this.rate;
+      u.rate = this.rate * 0.96; u.pitch = 1;
       u.onstart = () => this.onVerse && this.onVerse(it.id);
       u.onend = () => { this.idx++; this.next(); };
       u.onerror = () => { this.idx++; this.next(); };

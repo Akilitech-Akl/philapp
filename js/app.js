@@ -1,50 +1,49 @@
-/* ══════════ Philapp — coquille, routeur, interactions ══════════ */
+/* ══════════ Philapp v2 — coquille, routeur, interactions ══════════ */
 (function () {
   const app = document.getElementById("app");
-  const NAV = [["today", "#/", "home"], ["bible", "#/bible", "book"], ["plan", "#/plan", "plan"], ["journal", "#/journal", "journal"], ["media", "#/media", "media"], ["church", "#/church", "church"]];
-  const TABS = ["today", "bible", "plan", "media", "church"];
+  const NAV = [["today", "#/", "home"], ["bible", "#/bible", "book"], ["plan", "#/plan", "plan"], ["media", "#/media", "media"], ["church", "#/church", "church"]];
 
   const ROUTES = [
     [/^$|^today$/, "today", () => VIEWS.today(), () => VIEWS.today.mount()],
-    [/^read\/(\d+)\/(\d+)$/, "today", m => VIEWS.read(m[1], m[2]), m => VIEWS.read.mount(m[1], m[2])],
-    [/^bible$/, "bible", () => VIEWS.bible()],
+    [/^read\/(\d+)\/(\d+)$/, "today", m => VIEWS.read(m[1], m[2]), (m, q) => VIEWS.read.mount(m[1], m[2], q)],
+    [/^bible$/, "bible", () => { const l = S.last || { b: 43, c: 1 }; setTimeout(() => location.replace(`#/bible/${l.b}/${l.c}`)); return ""; }],
     [/^bible\/(\d+)\/(\d+)$/, "bible", (m, q) => VIEWS.chapter(m[1], m[2], q), (m, q) => VIEWS.chapter.mount(m[1], m[2], q)],
     [/^search$/, "bible", (m, q) => VIEWS.search(q), (m, q) => VIEWS.search.mount(q)],
     [/^favorites$/, "bible", () => VIEWS.favorites(), () => VIEWS.favorites.mount()],
-    [/^plan$/, "plan", (m, q) => VIEWS.plan(q), () => VIEWS.plan.mount()],
+    [/^plan$/, "plan", (m, q) => VIEWS.plan(q), (m, q) => VIEWS.plan.mount(q)],
     [/^book\/(\d+)$/, "plan", m => VIEWS.book(m[1])],
-    [/^journal$/, "journal", (m, q) => VIEWS.journal(q)],
-    [/^note\/([\w-]+)$/, "journal", (m, q) => VIEWS.note(m[1], q)],
-    [/^media$/, "media", (m, q) => VIEWS.media(q)],
-    [/^church$/, "church", () => VIEWS.church()],
-    [/^settings$/, "settings", () => VIEWS.settings()],
-    [/^versions$/, "settings", () => VIEWS.versions(), () => VIEWS.versions.mount()],
-    [/^alarm-settings$/, "settings", () => VIEWS.alarmSettings()],
+    [/^journal$/, "today", (m, q) => VIEWS.journal(q)],
+    [/^note\/([\w-]+)$/, "today", (m, q) => VIEWS.note(m[1], q)],
+    [/^media$/, "media", (m, q) => VIEWS.media(q), (m, q) => VIEWS.media.mount(q)],
+    [/^church$/, "church", () => VIEWS.church(), () => VIEWS.church.mount()],
+    [/^settings$/, "church", () => VIEWS.settings(), () => VIEWS.settings.mount()],
+    [/^versions$/, "church", () => VIEWS.versions(), () => VIEWS.versions.mount()],
+    [/^alarm-settings$/, "today", () => VIEWS.alarmSettings()],
     [/^alarm$/, "today", () => { setTimeout(() => Alarm.ring(true), 50); return VIEWS.today(); }, () => VIEWS.today.mount()],
     [/^onboarding$/, null, (m, q) => VIEWS.onboarding(q)]
   ];
 
   function shell(active, body) {
-    const tabs = NAV.filter(n => TABS.includes(n[0]));
+    const i = Math.max(0, NAV.findIndex(n => n[0] === active));
     return `<div class="shell">
       <nav class="rail" aria-label="Navigation">
-        <a class="brand" href="#/" style="padding-left:10px"><span>${wordmark("sm")}<small>${esc(CHURCH.short)}</small></span></a>
-        ${NAV.map(([k, h, ic]) => `<a href="${h}" class="${active === k ? "on" : ""}">${icon(ic)}${esc(t(k))}</a>`).join("")}
-        <a href="#/settings" class="${active === "settings" ? "on" : ""}">${icon("settings")}${esc(t("settings"))}</a>
+        <a class="brand" href="#/">${wordmark("sm")}<small>${esc(CHURCH.short)}</small></a>
+        ${NAV.map(([k, h, ic]) => `<a href="${h}" class="nav ${active === k ? "on" : ""}">${icon(ic)}${esc(t(k))}</a>`).join("")}
         <span class="grow"></span>
-        <a class="live" href="#/media" style="background:var(--navy);color:#fff"><span class="live-dot"></span>${esc(t("live"))}</a>
+        <a href="#/journal" class="nav">${icon("pen")}${esc(t("notes_title"))}</a>
+        <a href="#/settings" class="nav">${icon("settings")}${esc(t("settings"))}</a>
       </nav>
       <main class="main" id="view">${body}</main>
-      <nav class="tabbar" aria-label="Navigation">
-        ${tabs.map(([k, h, ic]) => `<a class="tab${active === k || (k === "church" && active === "settings") || (k === "today" && active === "journal") ? " on" : ""}" href="${h}">${icon(ic)}<span>${esc(t(k))}</span></a>`).join("")}
+      <nav class="tabbar" aria-label="Navigation"><span class="ind" id="tab-ind" style="transform:translateX(${(window.__lastTab ?? i) * 100}%)"></span>
+        ${NAV.map(([k, h, ic]) => `<a class="tab${active === k ? " on" : ""}" href="${h}">${icon(ic)}<span>${esc(t(k))}</span></a>`).join("")}
       </nav>
     </div>`;
   }
 
   let lastPath = null;
   function route() {
-    Speech.stop();
-    closeSheet(); closeSelbar();
+    Speech.stop(); stopAudioBar();
+    closeSheet(); closeSelbar(); document.getElementById("picker")?.remove();
     const raw = location.hash.replace(/^#\/?/, "");
     const [path, q] = raw.split("?");
     if (!S.onboarded && path !== "onboarding") { location.replace("#/onboarding"); return; }
@@ -52,59 +51,104 @@
       const m = path.match(re);
       if (!m) continue;
       const html = view(m, q);
-      if (tab === null) app.innerHTML = html; else app.innerHTML = shell(tab, html);
-      if (path !== lastPath) window.scrollTo(0, 0);
-      lastPath = path;
-      mount && mount(m, q);
-      const h = document.querySelector(".topbar h1, .hello h1");
-      document.title = "Philapp" + (h && path ? " · " + h.textContent : "");
+      if (!html) return;
+      const paint = () => {
+        app.innerHTML = tab === null ? html : shell(tab, html);
+        const i = NAV.findIndex(n => n[0] === tab);
+        if (i >= 0) { requestAnimationFrame(() => { const ind = document.getElementById("tab-ind"); if (ind) ind.style.transform = `translateX(${i * 100}%)`; }); window.__lastTab = i; }
+        if (path !== lastPath) window.scrollTo(0, 0);
+        lastPath = path;
+        mount && mount(m, q);
+        const h = document.querySelector(".topbar h1, .page-title, .home-top h1");
+        document.title = "Philapp" + (h && path ? " · " + h.textContent : "");
+        onScroll();
+      };
+      const samePage = path === lastPath;
+      if (document.startViewTransition && !samePage && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(paint);
+      else paint();
       return;
     }
     app.innerHTML = shell(null, VIEWS.notfound());
   }
   window.rerender = route;
 
+  /* ───────── Défilement : barres qui se cachent, ombres ───────── */
+  let lastY = 0;
+  function onScroll() {
+    const y = window.scrollY;
+    const down = y > lastY + 4, up = y < lastY - 4;
+    document.querySelector(".topbar")?.classList.toggle("scrolled", y > 8);
+    const bb = document.getElementById("bible-bar");
+    if (bb) { bb.classList.toggle("scrolled", y > 8); if (down && y > 120) bb.classList.add("hide"); if (up) bb.classList.remove("hide"); }
+    const cn = document.getElementById("chapnav");
+    if (cn) { if (down && y > 120) cn.classList.add("hide"); if (up || y + innerHeight > document.body.scrollHeight - 40) cn.classList.remove("hide"); }
+    if (down || up) lastY = y;
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+
   /* ───────── Sélection de versets ───────── */
-  let sel = []; // [{b,c,v,el}]
-  function closeSelbar() { sel.forEach(s => s.el.classList.remove("sel")); sel = []; const b = document.getElementById("selbar"); b && b.remove(); }
+  let sel = [];
+  function closeSelbar() { sel.forEach(s => s.el.classList.remove("sel")); sel = []; document.getElementById("selbar")?.remove(); }
   function selKeys() { return sel.map(s => `${s.b}:${s.c}:${s.v}`); }
   function selText() {
     const ordered = [...sel].sort((a, b) => a.b - b.b || a.c - b.c || a.v - b.v);
     const f = ordered[0], l = ordered[ordered.length - 1];
     const ref = `${bookName(f.b)} ${f.c}:${f.v}${l.v !== f.v || l.c !== f.c ? "-" + (l.c !== f.c ? l.c + ":" : "") + l.v : ""}`;
-    return { txt: cleanSel(ordered), ref };
-  }
-  function cleanSel(ordered) {
-    return ordered.map(s => { const c = s.el.cloneNode(true); c.querySelectorAll("sup,.s,.fav").forEach(n => n.remove()); return c.textContent.trim(); }).join(" ");
+    const txt = ordered.map(s => { const c = s.el.cloneNode(true); c.querySelectorAll("sup,.s,.fav").forEach(n => n.remove()); return c.textContent.trim(); }).join(" ");
+    return { txt, ref, f };
   }
   function showSelbar() {
     let bar = document.getElementById("selbar");
     if (!sel.length) { bar && bar.remove(); return; }
-    if (!bar) { bar = document.createElement("div"); bar.id = "selbar"; bar.className = "sheet"; bar.style.boxShadow = "0 -10px 40px rgba(0,0,0,.15)"; document.body.appendChild(bar); }
-    const { ref } = selText();
+    if (!bar) { bar = document.createElement("div"); bar.id = "selbar"; bar.className = "selbar"; document.body.appendChild(bar); }
+    const { ref, f } = selText();
     const allFav = selKeys().every(k => S.fav[k]);
-    bar.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><h3>${esc(ref)}</h3><button class="iconbtn" data-act="sel-close" aria-label="${esc(t("cancel"))}">${icon("x")}</button></div>
+    bar.innerHTML = `<div class="hd"><b>${esc(ref)}</b><a class="btn sm ghost" href="${esc(YV.url(f.b, f.c, f.v))}" target="_blank" rel="noopener">YouVersion ${icon("external", "xs")}</a><button class="iconbtn" data-act="sel-close" aria-label="${esc(t("cancel"))}">${icon("x")}</button></div>
       <div class="swatches">${["gold", "blue", "green", "rose"].map(c => `<button data-act="hl" data-c="${c}" style="background:var(--hl-${c})" aria-label="${c}"></button>`).join("")}
         <button data-act="hl" data-c="" style="display:grid;place-items:center;background:var(--surface)" aria-label="${esc(t("clear"))}">${icon("x", "xs")}</button></div>
       <div class="actgrid">
-        <button data-act="sel-fav" style="${allFav ? "color:var(--gold-ink)" : ""}">${icon("star")}${esc(t("favorite"))}</button>
+        <button data-act="sel-fav" class="${allFav ? "on" : ""}">${icon("star")}${esc(t("favorite"))}</button>
         <button data-act="sel-copy">${icon("copy")}${esc(t("copy"))}</button>
         <button data-act="sel-share">${icon("share")}${esc(t("share"))}</button>
+        <button data-act="sel-img">${icon("wall")}${esc(t("verse_img"))}</button>
         <button data-act="sel-note">${icon("pen")}${esc(t("note"))}</button>
       </div>`;
   }
 
-  /* ───────── Lecture audio d'un conteneur ───────── */
-  function listenIn(root, btn) {
-    if (Speech.on) { Speech.stop(); return; }
+  /* ───────── Lecture audio (voix) avec mini-lecteur ───────── */
+  function stopAudioBar() { document.getElementById("audiobar")?.remove(); document.body.classList.remove("has-audio"); }
+  function listenIn(root) {
     const vs = $$(".text .v", root);
     if (!vs.length) return;
+    if (document.getElementById("audiobar")) { Speech.stop(); stopAudioBar(); return; }
     const items = vs.map((el, i) => { const c = el.cloneNode(true); c.querySelectorAll("sup,.s,.fav").forEach(n => n.remove()); return { id: i, text: c.textContent.trim() }; });
-    btn && (btn.innerHTML = icon("pause"), btn.classList.add("on"));
-    Speech.speak(items, {
-      onVerse: id => { vs.forEach(v => v.classList.remove("speaking")); if (id != null && vs[id]) { vs[id].classList.add("speaking"); vs[id].scrollIntoView({ block: "center", behavior: "smooth" }); } },
-      onEnd: () => { vs.forEach(v => v.classList.remove("speaking")); const b = document.getElementById("listen-btn"); b && (b.innerHTML = icon("speaker"), b.classList.remove("on")); }
+    const tx = vs[0].closest(".text"); const b = +tx.dataset.b, c = +tx.dataset.c;
+    let idx = 0, playing = false;
+    const bar = document.createElement("div"); bar.id = "audiobar"; bar.className = "audiobar";
+    document.body.appendChild(bar); document.body.classList.add("has-audio");
+    const paint = () => {
+      bar.innerHTML = `<div class="t"><b>${esc(bookName(b))} ${c}${vs[idx] ? ":" + vs[idx].dataset.v : ""}</b><span>${esc(versionById(S.version).short)} · <a href="${esc(YV.url(b, c, null, S.version, true))}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(t("listen_yv"))}</a></span></div>
+        <button class="spd" data-au="rate">${S.rate}×</button>
+        <button class="iconbtn" data-au="prev" aria-label="${esc(t("prev"))}">${icon("back15", "sm")}</button>
+        <button class="iconbtn main-b" data-au="toggle" aria-label="${esc(t("listen"))}">${icon(playing ? "pause" : "play", "sm")}</button>
+        <button class="iconbtn" data-au="next" aria-label="${esc(t("next"))}">${icon("fwd15", "sm")}</button>
+        <button class="iconbtn" data-au="close" aria-label="${esc(t("stop"))}">${icon("x", "sm")}</button>`;
+    };
+    const mark = id => { vs.forEach(v => v.classList.remove("speaking")); if (id != null && vs[id]) { vs[id].classList.add("speaking"); vs[id].scrollIntoView({ block: "center", behavior: "smooth" }); } };
+    const play = from => {
+      idx = Math.max(0, Math.min(from, items.length - 1)); playing = true; paint();
+      Speech.speak(items.slice(idx), { onVerse: id => { if (id == null) return; idx = id; mark(id); const bt = bar.querySelector(".t b"); if (bt) bt.textContent = `${bookName(b)} ${c}:${vs[id].dataset.v}`; }, onEnd: () => { if (Speech.idx >= Speech.queue.length) { playing = false; mark(null); paint(); } } });
+    };
+    const pause = () => { playing = false; Speech.stop(); paint(); mark(idx); };
+    bar.addEventListener("click", ev => {
+      const k = ev.target.closest("[data-au]")?.dataset.au; if (!k) return;
+      if (k === "toggle") playing ? pause() : play(idx);
+      if (k === "prev") play(idx - 1);
+      if (k === "next") play(idx + 1);
+      if (k === "rate") { const r = [0.8, 0.9, 1, 1.1, 1.25]; S.rate = r[(r.indexOf(S.rate) + 1) % r.length] || 1; save(); play(idx); }
+      if (k === "close") { Speech.stop(); mark(null); stopAudioBar(); }
     });
+    play(0);
   }
 
   /* ───────── Lecteur média ───────── */
@@ -112,26 +156,55 @@
   function playMedia(x) {
     if (x.yt) {
       sheet(`<h3 style="margin-bottom:12px">${esc(x.title)}</h3>
-        <div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${x.yt}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(x.title)}"></iframe></div>
+        <div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.yt)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(x.title)}"></iframe></div>
         <p class="small muted" style="margin-top:10px">${esc(x.speaker || "")}${x.date ? " · " + esc(new Date(x.date).toLocaleDateString(S.lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" })) : ""}</p>
-        <div style="display:flex;gap:8px;margin-top:14px"><a class="btn ghost block" href="https://www.youtube.com/watch?v=${x.yt}" target="_blank" rel="noopener">${icon("youtube", "sm")} ${esc(t("on_youtube"))}</a>
-        <button class="btn soft block" data-act="share-media" data-u="https://www.youtube.com/watch?v=${x.yt}" data-t="${esc(x.title)}">${icon("share", "sm")} ${esc(t("share"))}</button></div>`);
+        <div style="display:flex;gap:8px;margin-top:14px"><a class="btn ghost block" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener">${icon("youtube", "sm")} YouTube</a>
+        <button class="btn soft block" data-act="share-media" data-u="https://www.youtube.com/watch?v=${esc(x.yt)}" data-t="${esc(x.title)}">${icon("share", "sm")} ${esc(t("share"))}</button></div>`);
       return;
     }
     if (x.audio) {
       if (!audio) audio = new Audio();
       audio.src = x.audio; audio.play().catch(() => {});
-      let bar = document.querySelector(".audio-bar");
-      if (!bar) { bar = document.createElement("div"); bar.className = "audio-bar"; document.body.appendChild(bar); }
-      bar.innerHTML = `<div class="t"><b>${esc(x.title)}</b><span>${esc(x.speaker || "")}</span><div class="seek"><i></i></div></div>
-        <button class="iconbtn" data-act="au-back" aria-label="-15 s">${icon("back15", "sm")}</button>
-        <button class="iconbtn" data-act="au-toggle" aria-label="Lecture">${icon("pause")}</button>
-        <button class="iconbtn" data-act="au-fwd" aria-label="+15 s">${icon("fwd15", "sm")}</button>
-        <button class="iconbtn" data-act="au-dl" data-u="${esc(x.audio)}" aria-label="${esc(t("download"))}">${icon("download", "sm")}</button>
-        <button class="iconbtn" data-act="au-close" aria-label="${esc(t("stop"))}">${icon("x", "sm")}</button>`;
-      audio.ontimeupdate = () => { const i = bar.querySelector(".seek i"); if (i && audio.duration) i.style.width = (audio.currentTime / audio.duration * 100) + "%"; };
-      audio.onplay = audio.onpause = () => { const b = bar.querySelector('[data-act="au-toggle"]'); if (b) b.innerHTML = icon(audio.paused ? "play" : "pause"); };
+      sheet(`<div style="display:flex;gap:14px;align-items:center"><span class="badge-ico terra" style="width:64px;height:64px;border-radius:18px">${icon("headphones", "lg")}</span>
+        <div style="flex:1;min-width:0"><h3>${esc(x.title)}</h3><p class="small muted">${esc(x.speaker || "")}</p></div></div>
+        <div class="progress" style="margin:18px 0 8px"><i id="au-seek" style="width:0"></i></div>
+        <div style="display:flex;justify-content:center;gap:16px;margin-top:10px">
+          <button class="iconbtn" data-act="au-back">${icon("back15")}</button>
+          <button class="btn gold" style="width:64px;height:64px;border-radius:50%;padding:0" data-act="au-toggle" id="au-tg">${icon("pause", "lg")}</button>
+          <button class="iconbtn" data-act="au-fwd">${icon("fwd15")}</button></div>`, { onClose: () => audio.pause() });
+      audio.ontimeupdate = () => { const i = document.getElementById("au-seek"); if (i && audio.duration) i.style.width = (audio.currentTime / audio.duration * 100) + "%"; };
+      audio.onplay = audio.onpause = () => { const b = document.getElementById("au-tg"); if (b) b.innerHTML = icon(audio.paused ? "play" : "pause", "lg"); };
     }
+  }
+
+  function openAlbum(a) {
+    const el = document.createElement("div"); el.className = "lightbox";
+    el.innerHTML = `<div class="lb-top"><b>${esc(a.title)}</b><button class="iconbtn" data-lb="close" aria-label="Fermer">${icon("x")}</button></div>
+      <div class="strip">${a.photos.map(p => `<figure><img loading="lazy" src="${esc(p.src)}" ${p.fallback ? `onerror="this.onerror=null;this.src='${esc(p.fallback)}'"` : ""} alt=""></figure>`).join("")}</div>
+      <div class="lb-foot"><span id="lb-n">1 / ${a.photos.length}</span>${a.photos[0].yt ? `<button class="btn sm white" data-lb="video">${icon("play", "xs")} ${S.lang === "en" ? "Watch" : "Voir la vidéo"}</button>` : a.link ? `<a class="btn sm white" href="${esc(a.link)}" target="_blank" rel="noopener">Facebook</a>` : ""}</div>`;
+    document.body.appendChild(el);
+    const strip = $(".strip", el);
+    const cur = () => Math.round(strip.scrollLeft / strip.clientWidth);
+    strip.addEventListener("scroll", () => { $("#lb-n", el).textContent = `${cur() + 1} / ${a.photos.length}`; }, { passive: true });
+    el.addEventListener("click", ev => {
+      const k = ev.target.closest("[data-lb]")?.dataset.lb;
+      if (k === "close") el.remove();
+      if (k === "video") { const p = a.photos[cur()]; el.remove(); playMedia({ yt: p.yt, title: a.title }); }
+    });
+  }
+
+  function textSheet() {
+    sheet(`<h3 style="margin-bottom:4px">${esc(t("text_size"))}</h3><div class="list" style="margin-top:12px;border:0">${textSettings()}</div>`);
+  }
+
+  function loginPhone() {
+    const box = sheet(`<h3>${esc(t("login_phone"))}</h3><p class="small muted" style="margin-top:4px">${esc(t("login_sub"))}</p>
+      <label class="field"><span>${S.lang === "en" ? "Phone number" : "Numéro de téléphone"}</span><input class="input" id="ph-n" type="tel" placeholder="${esc(t("phone_ph"))}" value="+243"></label>
+      <button class="btn block" style="margin-top:12px" id="ph-send">${esc(t("send_code"))}</button>
+      <div id="ph-step2" hidden><label class="field"><span>${esc(t("code_ph"))}</span><input class="input" id="ph-c" inputmode="numeric" autocomplete="one-time-code"></label>
+      <button class="btn block sun" style="margin-top:12px" id="ph-ok">${esc(t("verify"))}</button></div><div id="recaptcha-box"></div>`);
+    $("#ph-send", box).onclick = async () => { try { await Auth.phoneStart($("#ph-n", box).value.replace(/\s/g, "")); $("#ph-step2", box).hidden = false; } catch (e) { toast(e.message || "Erreur"); } };
+    $("#ph-ok", box).onclick = async () => { try { await Auth.phoneVerify($("#ph-c", box).value.trim()); closeSheet(); } catch (e) { toast(e.message || "Code invalide"); } };
   }
 
   /* ───────── Actions ───────── */
@@ -139,7 +212,7 @@
     back: () => history.length > 1 ? history.back() : (location.hash = "#/"),
     "vod-listen": (el) => {
       const txt = $("#vod-text")?.dataset.text; if (!txt) return;
-      if (Speech.on) { Speech.stop(); return; }
+      if (Speech.on) { Speech.stop(); el.classList.remove("on"); return; }
       const { m, d } = todayMD();
       el.classList.add("on");
       Speech.speak([{ id: 0, text: refLabel(verseOfDay(m, d), versionById(S.version).lang) + ". " + txt }], { onEnd: () => el.classList.remove("on") });
@@ -150,22 +223,23 @@
       save(); el.classList.toggle("on"); toast(el.classList.contains("on") ? "★ " + t("favorite") : t("clear"));
     },
     "vod-share": () => { const { m, d } = todayMD(); const txt = $("#vod-text")?.dataset.text || ""; shareText(`« ${txt} »\n— ${refLabel(verseOfDay(m, d))} (${versionById(S.version).short})\n\n${t("verse_of_day")} · Philapp, ${CHURCH.short}`); },
-    "mark-done": (el) => { S.done[doneKey(+el.dataset.m, +el.dataset.d)] = Date.now(); save(); $("#done-zone").innerHTML = doneHtml(true, el.dataset.m, el.dataset.d); toast(t("marked_done")); },
-    undone: (el) => { delete S.done[doneKey(+el.dataset.m, +el.dataset.d)]; save(); $("#done-zone").innerHTML = doneHtml(false, el.dataset.m, el.dataset.d); },
-    "toggle-done": (el) => { const k = doneKey(+el.dataset.m, +el.dataset.d); if (S.done[k]) delete S.done[k]; else S.done[k] = Date.now(); save(); el.classList.toggle("on", !!S.done[k]); },
-    "set-plan": (el) => { S.plan = el.dataset.v; save(); route(); },
-    "pick-book": (el) => {
-      const b = +el.dataset.b;
-      sheet(`<h3>${esc(bookName(b))}</h3><p class="small muted" style="margin-bottom:14px">${esc(t("choose_chapter"))}</p>
-        <div class="chapgrid">${Array.from({ length: BOOKS[b - 1][4] }, (_, i) => `<button data-go="#/bible/${b}/${i + 1}">${i + 1}</button>`).join("")}</div>
-        ${GUIDE.cards.fr[b] ? `<a class="btn soft block" style="margin-top:14px" href="#/book/${b}">${icon("info", "sm")} ${esc(t("open_card"))}</a>` : ""}`);
+    "vod-wall": async () => {
+      const { m, d } = todayMD(); const r = verseOfDay(m, d);
+      let txt = $("#vod-text")?.dataset.text;
+      if (!txt) { try { txt = (await Bible.verses(S.version, r)).map(x => Bible.clean(x.t)).join(" "); } catch (e) { txt = refLabel(r); } }
+      Wallpaper(txt, `${refLabel(r)} · ${versionById(S.version).short}`);
     },
+    "mark-done": (el) => { S.done[doneKey(+el.dataset.m, +el.dataset.d)] = Date.now(); save(); $("#done-zone").innerHTML = doneZone(+el.dataset.m, +el.dataset.d, true); toast(t("marked_done")); setTimeout(() => $("#thoughts")?.scrollIntoView({ behavior: "smooth", block: "start" }), 600); },
+    undone: (el) => { delete S.done[doneKey(+el.dataset.m, +el.dataset.d)]; save(); $("#done-zone").innerHTML = doneZone(+el.dataset.m, +el.dataset.d, false); },
+    "toggle-done": (el) => { const k = doneKey(+el.dataset.m, +el.dataset.d); if (S.done[k]) delete S.done[k]; else S.done[k] = Date.now(); save(); el.classList.toggle("on", !!S.done[k]); el.closest(".dayrow")?.classList.toggle("done", !!S.done[k]); },
+    "set-plan": (el) => { S.plan = el.dataset.v; save(); route(); },
+    "open-picker": () => openPicker(),
     "pick-version": () => {
       Bible.downloaded().then(meta => {
-        sheet(`<h3 style="margin-bottom:10px">${esc(t("version"))}</h3>${["fr", "en", "sw"].map(lg => `
-          <div class="eyebrow" style="margin:14px 2px 6px">${lg === "fr" ? "Français" : lg === "en" ? "English" : "Kiswahili"}</div>
-          <div class="list">${VERSIONS.filter(v => v.lang === lg).map(v => `<button class="row" data-act="set-version" data-v="${v.id}" data-close="1">
-            <div class="t"><b>${esc(v.name)}</b><span>${esc(v.short)}${meta[v.id] ? " · " + esc(t("downloaded")) : ""}</span></div>${S.version === v.id ? `<span style="color:var(--blue)">${icon("check")}</span>` : ""}</button>`).join("")}</div>`).join("")}
+        sheet(`<h3 style="margin-bottom:6px">${esc(t("version"))}</h3>${["fr", "en", "sw"].map(lg => `
+          <div class="eyebrow" style="margin:16px 2px 8px">${lg === "fr" ? "Français" : lg === "en" ? "English" : "Kiswahili"}</div>
+          <div class="list vlist">${VERSIONS.filter(v => v.lang === lg).map(v => `<button class="row${S.version === v.id ? " cur" : ""}" data-act="set-version" data-v="${v.id}">
+            <div class="t"><b>${esc(v.name)}</b><span>${esc(v.short)}${meta[v.id] ? " · " + esc(t("downloaded")) : ""}</span></div>${S.version === v.id ? `<span style="color:var(--gold-ink)">${icon("check")}</span>` : ""}</button>`).join("")}</div>`).join("")}
           <a class="btn ghost block" style="margin-top:14px" href="#/versions">${icon("download", "sm")} ${esc(t("versions"))}</a>`);
       });
     },
@@ -173,28 +247,24 @@
     "dl-version": async (el) => {
       const id = el.dataset.v; const row = el.closest(".row"); const st = $(".dl-state", row);
       el.disabled = true;
-      try {
-        await Bible.download(id, p => { st.textContent = ` · ${t("downloading")} ${Math.round(p * 100)} %`; });
-        toast(versionById(id).name + " · " + t("downloaded"));
-        VIEWS.versions.mount();
-      } catch (e) { st.textContent = " · " + t("offline_err").split(".")[0]; }
+      try { await Bible.download(id, p => { st.textContent = ` · ${t("downloading")} ${Math.round(p * 100)} %`; }); toast(versionById(id).name + " · " + t("downloaded")); VIEWS.versions.mount(); }
+      catch (e) { st.textContent = " · " + t("offline_err").split(".")[0]; }
       el.disabled = false;
     },
     "rm-version": async (el) => { await Bible.remove(el.dataset.v); route(); },
-    "listen-reading": (el) => listenIn($("#reader"), el),
-    "listen-chapter": (el) => listenIn($(".reader"), el),
-    "text-size": () => {
-      sheet(`<h3>${esc(t("text_size"))}</h3><div style="display:flex;align-items:center;gap:14px;margin:18px 0">
-        <span style="font-family:var(--serif);font-size:15px">A</span><input type="range" min="15" max="26" value="${S.size}" data-act="size" style="flex:1;accent-color:var(--blue)"><span style="font-family:var(--serif);font-size:26px">A</span></div>
-        <label class="field"><span>${esc(t("reading_speed"))}</span><input type="range" min="0.6" max="1.4" step="0.1" value="${S.rate}" data-act="rate" style="width:100%;accent-color:var(--blue)"></label>`);
-    },
+    "listen-reading": () => listenIn($("#reader")),
+    "listen-chapter": () => listenIn($(".reader")),
+    "text-size": () => textSheet(),
+    "ui-scale": (el) => { S.uiScale = +el.dataset.v; save(); applyTheme(); $$('[data-act="ui-scale"]').forEach(b => b.classList.toggle("on", b === el)); },
+    lh: (el) => { S.lh = +el.dataset.v; save(); applyTheme(); $$('[data-act="lh"]').forEach(b => b.classList.toggle("on", b === el)); },
+    font: (el) => { S.font = el.dataset.v; save(); $$('[data-act="font"]').forEach(b => b.classList.toggle("on", b === el)); $$(".text").forEach(x => x.classList.toggle("sans", S.font === "sans")); $$(".preview-text").forEach(p => p.style.fontFamily = S.font === "sans" ? "var(--sans)" : ""); },
+    "voice-test": () => { Speech.speak([{ id: 0, text: t("voice_sample") }], { lang: versionById(S.version).lang }); },
     "nav-chapter": (el) => {
       const [, , b0, c0] = location.hash.match(/(bible)\/(\d+)\/(\d+)/) || []; let b = +b0, c = +c0 + (+el.dataset.dir);
       if (c < 1) { b--; c = BOOKS[b - 1][4]; } else if (c > BOOKS[b - 1][4]) { b++; c = 1; }
       location.hash = `#/bible/${b}/${c}`;
     },
     retry: () => route(),
-    "goto-notes": () => { const f = $("#lampe-form"); f.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("textarea", f).focus({ preventScroll: true }), 500); },
     "sel-close": () => closeSelbar(),
     hl: (el) => { selKeys().forEach(k => { if (el.dataset.c) S.hl[k] = el.dataset.c; else delete S.hl[k]; }); save();
       sel.forEach(s => { s.el.className = "v" + (el.dataset.c ? " hl-" + el.dataset.c : ""); }); closeSelbar(); },
@@ -202,16 +272,24 @@
       sel.forEach(s => { const f = s.el.querySelector(".fav"); if (all && f) f.remove(); if (!all && !f) s.el.querySelector("sup").insertAdjacentHTML("afterend", '<span class="fav"></span>'); }); closeSelbar(); toast("★ " + t("favorite")); },
     "sel-copy": () => { const { txt, ref } = selText(); copyText(`« ${txt} » — ${ref} (${versionById(S.version).short})`); closeSelbar(); },
     "sel-share": () => { const { txt, ref } = selText(); shareText(`« ${txt} »\n— ${ref} (${versionById(S.version).short})`); closeSelbar(); },
+    "sel-img": () => { const { txt, ref } = selText(); closeSelbar(); Wallpaper(txt, `${ref} · ${versionById(S.version).short}`); },
     "sel-note": () => { const { ref } = selText(); closeSelbar(); location.hash = `#/note/new?ref=${encodeURIComponent(ref)}`; },
     "del-note": (el) => { if (!confirm(t("confirm_delete"))) return; S.notes = S.notes.filter(n => n.id !== el.dataset.id); save(); location.hash = "#/journal"; },
-    "play-media": (el) => playMedia(CHURCH.media[+el.dataset.i]),
+    "share-cenacle": () => {
+      const box = $("#thoughts"); const c = $('[data-f="cenacle"]', box).value.trim() || $('[data-f="text"]', box).value.trim();
+      if (!c) { $('[data-f="cenacle"]', box).focus(); return; }
+      const msg = `${t("cenacle_title")} · ${box.dataset.label}\n\n${c}\n\n— ${S.name || ""} · Philapp`;
+      if (/Android|iPhone/i.test(navigator.userAgent)) window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); else shareText(msg);
+    },
+    "play-video": (el) => playMedia({ yt: el.dataset.yt, audio: el.dataset.a, title: el.dataset.t, speaker: el.dataset.s, date: el.dataset.d }),
+    "open-album": (el) => openAlbum(Feed.get().albums[+el.dataset.i]),
     "share-media": (el) => shareText(`${el.dataset.t}\n${el.dataset.u}`),
-    "load-live": () => { const p = $("#live-player"); p.innerHTML = `<iframe src="${p.dataset.src}&autoplay=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="YouTube"></iframe>`; },
     "au-toggle": () => audio && (audio.paused ? audio.play() : audio.pause()),
     "au-back": () => audio && (audio.currentTime = Math.max(0, audio.currentTime - 15)),
     "au-fwd": () => audio && (audio.currentTime += 15),
-    "au-close": () => { audio && audio.pause(); document.querySelector(".audio-bar")?.remove(); },
-    "au-dl": async (el) => { try { const c = await caches.open("philapp-audio"); await c.add(el.dataset.u); toast(t("downloaded")); } catch (e) { window.open(el.dataset.u, "_blank"); } },
+    "login-google": () => Auth.google(),
+    "login-phone": () => Auth.enabled ? loginPhone() : toast(t("login_off")),
+    logout: () => Auth.logout(),
     prayer: () => {
       sheet(`<h3>${esc(t("prayer_req"))}</h3><p class="small muted">${esc(t("prayer_ph"))}</p>
         <textarea class="textarea" id="prayer-txt" style="margin-top:12px;min-height:140px"></textarea>
@@ -247,18 +325,13 @@
       S.onboarded = true; save(); location.hash = "#/";
     }
   };
-  function doneHtml(done, m, d) {
-    return done
-      ? `<div class="done-banner" style="margin-top:8px">${icon("check")} ${esc(t("done_today"))}<span style="flex:1"></span><button class="btn sm ghost" data-act="undone" data-m="${m}" data-d="${d}">${icon("x", "xs")}</button></div>`
-      : `<button class="btn block gold" style="height:52px;margin-top:8px" data-act="mark-done" data-m="${m}" data-d="${d}">${icon("check", "sm")} ${esc(t("mark_done"))}</button>`;
-  }
 
   document.addEventListener("click", ev => {
     const s = ev.target.closest(".s[data-s]");
     if (s) {
       ev.stopPropagation();
       const b = +s.closest(".text").dataset.b;
-      const box = sheet(`<h3>${esc(t("strong"))} · ${b < 40 ? "H" : "G"}${s.dataset.s}</h3><div class="strong-def" id="strong-def"><div class="skeleton"></div><div class="skeleton"></div></div>`);
+      const box = sheet(`<h3>${esc(t("strong"))} · ${b < 40 ? "H" : "G"}${s.dataset.s}</h3><div class="strong-def" id="strong-def" style="margin-top:10px;line-height:1.6"><div class="skeleton"></div><div class="skeleton"></div></div>`);
       Bible.strong(s.dataset.s, b).then(r => { const d = $("#strong-def", box); if (d) d.innerHTML = sanitize(r.html) || "—"; }).catch(() => { const d = $("#strong-def", box); if (d) d.textContent = t("offline_err"); });
       return;
     }
@@ -269,20 +342,30 @@
       if (i >= 0) { v.classList.remove("sel"); sel.splice(i, 1); } else { v.classList.add("sel"); sel.push({ b, c, v: n, el: v }); }
       showSelbar(); return;
     }
+    const tb = ev.target.closest(".tabs [data-tab]");
+    if (tb) {
+      const tabs = tb.parentElement; const btns = $$("[data-tab]", tabs); const i = btns.indexOf(tb);
+      btns.forEach(x => x.classList.toggle("on", x === tb));
+      $(".ind", tabs).style.transform = `translateX(${i * 100}%)`;
+      history.replaceState(null, "", "#/media?tab=" + tb.dataset.tab);
+      const body = $("#media-body"); body.classList.remove("enter"); void body.offsetWidth; body.innerHTML = mediaBody(tb.dataset.tab, ""); body.classList.add("enter");
+      return;
+    }
     const go = ev.target.closest("[data-go]");
     if (go) { closeSheet(); location.hash = go.dataset.go; return; }
     const a = ev.target.closest("[data-act]");
-    if (a && A[a.dataset.act] && !(a.tagName === "INPUT" && a.type !== "button")) { ev.preventDefault(); A[a.dataset.act](a, ev); }
+    if (a && A[a.dataset.act] && !(a.tagName === "INPUT" || a.tagName === "SELECT")) { ev.preventDefault(); A[a.dataset.act](a, ev); }
     if (ev.target.closest("a[href^='#']")) closeSheet();
   });
 
   document.addEventListener("change", ev => {
     const a = ev.target.dataset.act; const el = ev.target;
     if (a === "alarm-time") { S.alarm.time = el.value; S.alarm.lastFired = ""; save(); if (S.alarm.on) toast(t("alarm_saved", { t: el.value })); }
-    if (a === "alarm-on") { S.alarm.on = el.checked; S.alarm.lastFired = new Date().toISOString().slice(0, 10) === S.alarm.lastFired ? S.alarm.lastFired : ""; save(); if (el.checked) { toast(t("alarm_saved", { t: S.alarm.time })); if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } }
+    if (a === "alarm-on") { S.alarm.on = el.checked; save(); if (el.checked) { toast(t("alarm_saved", { t: S.alarm.time })); if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } }
     if (a === "alarm-sound") { S.alarm.sound = el.checked; save(); }
     if (a === "alarm-voice") { S.alarm.voice = el.checked; save(); }
     if (a === "strong") { S.showStrong = el.checked; save(); }
+    if (a === "voice") { S.voiceName = el.value; save(); A["voice-test"](); }
     if (a === "onb-version") { S.version = el.value; save(); }
     if (a === "onb-time") { S.alarm.time = el.value; save(); }
     if (a === "photo" && el.files[0]) {
@@ -296,8 +379,8 @@
   });
   document.addEventListener("input", ev => {
     const a = ev.target.dataset.act;
-    if (a === "size") { S.size = +ev.target.value; save(); applyTheme(); }
-    if (a === "rate") { S.rate = +ev.target.value; save(); }
+    if (a === "size") { S.size = +ev.target.value; save(); applyTheme(); $$("#size-v").forEach(x => x.textContent = S.size); }
+    if (a === "rate") { S.rate = +ev.target.value; save(); const r = $("#rate-v"); if (r) r.textContent = S.rate + "×"; }
   });
   document.addEventListener("submit", ev => {
     const f = ev.target; const k = f.dataset.form; if (!k) return;
@@ -306,13 +389,12 @@
     if (k === "profile") { S.name = f.name.value.trim(); S.assembly = f.assembly.value.trim(); save(); closeSheet(); route(); }
     if (k === "note") {
       const id = f.dataset.id; let n = id ? S.notes.find(x => x.id === id) : null;
-      if (!n) { n = { id: "n" + Date.now(), created: Date.now(), lampe: {} }; S.notes.unshift(n); }
-      n.title = f.title.value.trim(); n.cat = f.cat.value; n.ref = f.ref.value.trim(); n.text = f.text.value; n.updated = Date.now();
-      $$("textarea[name^='s']", f).forEach(ta => n.lampe[ta.name] = ta.value);
+      if (!n) { n = { id: "n" + Date.now(), created: Date.now() }; S.notes.unshift(n); }
+      n.title = f.title.value.trim(); n.cat = f.cat.value; n.ref = f.ref.value.trim(); n.text = f.text.value; n.cenacle = f.cenacle.value; n.lampe = {}; n.updated = Date.now();
       save(); location.hash = "#/journal";
     }
   });
-  document.addEventListener("keydown", ev => { if (ev.key === "Escape") { closeSheet(); closeSelbar(); } });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") { closeSheet(); closeSelbar(); document.getElementById("picker")?.remove(); document.querySelector(".lightbox")?.remove(); } });
 
   function sanitize(html) {
     const d = document.createElement("div"); d.innerHTML = html;
@@ -331,18 +413,20 @@
   const first = !sessionStorage.getItem("philapp:splash");
   route();
   if (splash) {
-    if (first) { sessionStorage.setItem("philapp:splash", "1"); setTimeout(() => { splash.classList.add("out"); setTimeout(() => splash.remove(), 600); }, 1700); }
+    if (first) { sessionStorage.setItem("philapp:splash", "1"); setTimeout(() => { splash.classList.add("out"); setTimeout(() => splash.remove(), 600); }, 1800); }
     else splash.remove();
   }
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js").then(reg => { reg.update().catch(() => {}); }).catch(() => {});
     navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.url) location.hash = e.data.url; });
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded || !sessionStorage.getItem("philapp:splash")) return; reloaded = true; location.reload(); });
   }
+  Feed.load();
   Alarm.check();
 })();
 
-/* Déverrouille la voix et le son dès le premier geste, pour que le réveil
-   puisse lancer la lecture audio tout seul plus tard dans la session. */
+/* Déverrouille la voix et le son dès le premier geste */
 (function () {
   const unlock = () => {
     try { if ("speechSynthesis" in window && !speechSynthesis.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
