@@ -1,7 +1,7 @@
 /* Récupère automatiquement les dernières vidéos YouTube (et, si un jeton est
    configuré, les albums photo Facebook) puis écrit data/feed.json.
    Lancé toutes les 30 minutes par GitHub Actions : rien à faire à la main. */
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 
 const OUT = "data/feed.json";
 const CHANNELS = [
@@ -86,5 +86,7 @@ const announce = videos.filter(v => v.cat === "announce" && v.source === "lubumb
 
 const out = { updated: new Date().toISOString(), videos, albums, announce };
 const same = JSON.stringify({ ...old, updated: 0 }) === JSON.stringify({ ...out, updated: 0 });
+await mkdir("data", { recursive: true });
+if (!videos.length) { console.warn("Aucune vidéo récupérée : feed.json inchangé."); process.exit(0); }
 if (!same) { await writeFile(OUT, JSON.stringify(out, null, 1)); console.log(`feed.json : ${videos.length} vidéos, ${albums.length} albums`); }
 else console.log("Rien de nouveau.");
