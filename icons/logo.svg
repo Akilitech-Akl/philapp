@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B3A8A"/>
+      <stop offset="1" stop-color="#0B1F4D"/>
+    </linearGradient>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4CD72"/>
+      <stop offset="1" stop-color="#D9A441"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Porte ouverte (Apocalypse 3:8) -->
+  <path d="M164 404V236a92 92 0 0 1 184 0v168" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/>
+  <!-- Flamme de la lampe -->
+  <path d="M256 232c30 36 46 64 42 94-4 30-22 46-42 46s-38-16-42-46c-4-30 12-58 42-94z" fill="url(#fl)"/>
+  <path d="M256 300c12 14 18 26 16 38-2 12-8 18-16 18s-14-6-16-18c-2-12 4-24 16-38z" fill="#0B1F4D" opacity=".35"/>
+  <!-- Seuil / livre ouvert -->
+  <path d="M120 404h272" stroke="#fff" stroke-width="26" stroke-linecap="round"/>
+</svg>
