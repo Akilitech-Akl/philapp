@@ -621,6 +621,7 @@
       <div class="section"><div class="eyebrow" style="margin:0 4px 8px">${esc(t("data"))}</div>
         <div class="list">
           <button class="row" data-act="install" id="install-row" ${window.__installEvt ? "" : "hidden"}><span class="badge-ico">${icon("download", "sm")}</span><div class="t"><b>${esc(t("install"))}</b><span>${esc(t("install_sub"))}</span></div></button>
+          <a class="row" href="android/" target="_blank" rel="noopener"><span class="badge-ico">${icon("download", "sm")}</span><div class="t"><b>${esc(t("android_app"))}</b><span>${esc(t("android_app_sub"))}</span></div>${icon("right", "sm chev")}</a>
           <button class="row" data-act="share-app"><span class="badge-ico">${icon("share", "sm")}</span><div class="t"><b>${esc(t("share_app"))}</b></div></button>
           <button class="row" data-act="export"><span class="badge-ico">${icon("download", "sm")}</span><div class="t"><b>${esc(t("export"))}</b></div></button>
           <label class="row" style="cursor:pointer"><span class="badge-ico">${icon("refresh", "sm")}</span><div class="t"><b>${esc(t("import"))}</b></div><input type="file" accept="application/json" data-act="import" hidden></label>
