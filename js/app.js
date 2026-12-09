@@ -28,7 +28,7 @@
     const tabs = NAV.filter(n => TABS.includes(n[0]));
     return `<div class="shell">
       <nav class="rail" aria-label="Navigation">
-        <a class="brand" href="#/" style="padding-left:10px"><img src="icons/logo.svg" alt=""><span>${wordmark("sm")}<small>${esc(CHURCH.short)}</small></span></a>
+        <a class="brand" href="#/" style="padding-left:10px"><span>${wordmark("sm")}<small>${esc(CHURCH.short)}</small></span></a>
         ${NAV.map(([k, h, ic]) => `<a href="${h}" class="${active === k ? "on" : ""}">${icon(ic)}${esc(t(k))}</a>`).join("")}
         <a href="#/settings" class="${active === "settings" ? "on" : ""}">${icon("settings")}${esc(t("settings"))}</a>
         <span class="grow"></span>

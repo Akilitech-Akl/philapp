@@ -692,7 +692,7 @@
     const step = +(new URLSearchParams(q || "").get("s") || 0);
     const dots = `<div class="dots">${[0, 1, 2].map(i => `<i class="${i <= step ? "on" : ""}"></i>`).join("")}</div>`;
     if (step === 0) return `<div class="onb"><div class="hero">
-      <img src="icons/logo.svg" alt="">${wordmark("lg")}${dots}
+      ${wordmark("xl")}${dots}
       <h1 class="h-xl">${esc(t("onb_1_t"))}</h1><p class="muted" style="margin-top:12px;line-height:1.65;font-size:16px">${esc(t("onb_1_p"))}</p>
       <div class="seg" style="margin-top:24px"><button class="${L() === "fr" ? "on" : ""}" data-act="lang" data-v="fr">Français</button><button class="${L() === "en" ? "on" : ""}" data-act="lang" data-v="en">English</button></div>
       </div><div class="actions"><a class="btn block" href="#/onboarding?s=1" style="height:52px">${esc(t("onb_cta"))}</a>
