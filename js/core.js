@@ -366,7 +366,7 @@
 
 /* ---------- Identité : lettrage et logos partenaires ---------- */
 window.wordmark = (cls = "") => `<span class="wordmark ${cls}" role="img" aria-label="Philapp"><span class="wm" aria-hidden="true">Phil<span class="a">app</span></span><svg class="sw" viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M3 17C62 3 148 1 214 8 150 6 66 9 3 17Z"/><path d="M226 1.5c3.4 3.9 5 6.6 4.6 9.3-.4 2.6-2.3 4.1-4.6 4.1s-4.2-1.5-4.6-4.1c-.4-2.7 1.2-5.4 4.6-9.3Z"/></svg></span>`;
-window.partners = () => `<div class="partners" aria-label="CMP Lubumbashi · Cénacle">
-  <div class="pg"><img src="icons/partners/logo_cmp.png" alt="CMP Lubumbashi" width="46" height="47"><img src="icons/partners/logo_ad.png" alt="Assemblées de Dieu" width="40" height="46"><span>Centre Missionnaire<br>Philadelphie Lubumbashi</span></div>
-  <div class="pg"><img src="icons/partners/logo_cenacle.png" alt="Cénacle" width="72" height="46"><span class="cen">Cénacle<small>CMP Lubumbashi</small></span></div>
-</div>`;
+window.partners = () => `<footer class="partners" aria-label="CMP Lubumbashi · Cénacle">
+  <div class="pg"><img src="icons/partners/logo_cmp.png" alt="CMP Lubumbashi"><img src="icons/partners/logo_ad.png" alt="Assemblées de Dieu"><img src="icons/partners/logo_cenacle.png" alt="Cénacle"></div>
+  <p>© ${new Date().getFullYear()} Centre Missionnaire Philadelphie Lubumbashi · Le Cénacle<br>${S.lang === "en" ? "All rights reserved" : "Tous droits réservés"}</p>
+</footer>`;

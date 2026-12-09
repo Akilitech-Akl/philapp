@@ -18,21 +18,22 @@ window.CHURCH = {
   },
   /* Photo : déposer l'image dans icons/pastors/ puis indiquer le chemin, ex. "icons/pastors/timothee.jpg" */
   pastors: [
-    { name: "Pasteur Timothée Mbengela", role: { fr: "Pasteur titulaire", en: "Senior pastor" }, photo: "", lead: true },
-    { name: "Pasteure Tothy Mbengela", role: { fr: "Pasteure", en: "Pastor" }, photo: "" },
-    { name: "Pasteur Zachée", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
-    { name: "Pasteur Henri Fabrice Bukassa", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
-    { name: "Pasteur Alliance Nkulu", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
-    { name: "Pasteur Julio", role: { fr: "Pasteur", en: "Pastor" }, photo: "" }
+    { name: "Pasteur Timothée MBENGELA", role: { fr: "Pasteur titulaire", en: "Senior pastor" }, photo: "", lead: true },
+    { name: "Pasteure Tothy MBENGELA", role: { fr: "Pasteure · « Mes déclarations »", en: "Pastor · “My declarations”" }, photo: "icons/pastors/tothy.jpg" },
+    { name: "Pasteur Zachée KABONGO", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
+    { name: "Pasteur Henri-Fabrice BUKASA", role: { fr: "Pasteur · Le Cénacle", en: "Pastor · The Cenacle" }, photo: "" },
+    { name: "Pasteur Alliance NKULU", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
+    { name: "Pasteur Julio IMUANGA", role: { fr: "Pasteur", en: "Pastor" }, photo: "" }
   ],
-  address: "17, avenue Nyangwe 1, Lido Golf — Lubumbashi, RD Congo",
+  address: "17, avenue Nyangwe I, quartier Lido — Lubumbashi, RD Congo",
   mapsQuery: "Centre Missionnaire Philadelphie Lubumbashi Nyangwe Lido Golf",
-  phone: "",                   // ex. "+243 9xx xxx xxx"
+  phone: "+243 816 681 958",
   whatsapp: "",                // format international sans + ni espaces, ex. "2439xxxxxxxx"
-  email: "",
+  email: "cmplubumbashi2016@gmail.com",
   /* Programme du culte. day : 0 = dimanche … 6 = samedi */
   schedule: [
-    { day: 0, start: "08:00", end: "14:00", title: { fr: "Culte dominical", en: "Sunday service" }, place: { fr: "17, Nyangwe 1, Lido Golf", en: "17, Nyangwe 1, Lido Golf" }, color: "m3" },
+    { day: 0, start: "07:00", end: "09:00", title: { fr: "Premier culte", en: "First service" }, place: { fr: "17, Nyangwe I, Lido", en: "17, Nyangwe I, Lido" }, color: "m3" },
+    { day: 0, start: "09:00", end: "", title: { fr: "Cultes suivants", en: "Following services" }, place: { fr: "Horaires détaillés bientôt", en: "Detailed times soon" }, color: "m2" },
     { day: [1, 2, 3, 4, 5], start: "", end: "", title: { fr: "Veille une heure avec le Seigneur", en: "One hour with the Lord (prayer watch)" }, place: { fr: "En ligne · YouTube", en: "Online · YouTube" }, color: "m0" }
   ],
   /* Événements à venir (en plus des annonces publiées sur YouTube) */
@@ -43,7 +44,7 @@ window.CHURCH = {
     youtube: "https://www.youtube.com/@CMPLubumbashi",
     youtubeChannelId: "UC3r6j8724Fn1V2vpvVwnUdA",
     facebook: "https://www.facebook.com/CMPLubumbashi",
-    instagram: "",
+    instagram: "https://www.instagram.com/cmplubumbashi",
     x: "https://x.com/cmplubumbashi",
     tiktok: "",
     whatsappChannel: "",
@@ -75,8 +76,37 @@ window.CHURCH = {
     // { cat: "journey", title: "Mon parcours avec Dieu", speaker: "Pasteur …", audio: "https://…/episode.mp3", duration: "32 min", date: "2027-01-10" },
   ],
   books: [
-    { title: { fr: "Le livre du Pasteur Henri Fabrice Bukassa", en: "Pastor Henri Fabrice Bukassa's book" }, author: "Pasteur Henri Fabrice Bukassa", desc: { fr: "Titre, résumé et lien de commande à compléter dans js/church.js.", en: "Title, summary and order link to be added in js/church.js." }, link: "" }
+    { title: { fr: "Le livre du Pasteur Henri-Fabrice Bukasa", en: "Pastor Henri-Fabrice Bukasa's book" }, author: "Pasteur Henri-Fabrice Bukasa", desc: { fr: "Titre, résumé et lien de commande à compléter dans js/church.js.", en: "Title, summary and order link to be added in js/church.js." }, link: "" }
   ],
   /* Pensée du jour rédigée par les pasteurs : clé = "MM-JJ" */
-  thoughts: {}
+  thoughts: {},
+
+  /* LE CÉNACLE — Département des Amis de la Bible.
+     (Les numéros de téléphone ne sont volontairement pas publiés.) */
+  cenacle: {
+    title: { fr: "Le Cénacle", en: "The Cenacle" },
+    sub: { fr: "Département des Amis de la Bible", en: "Friends of the Bible department" },
+    intro: {
+      fr: "Le Cénacle rassemble les Amis de la Bible du CMP Lubumbashi : des frères et sœurs qui lisent ensemble toute l'Écriture, jour après jour, la méditent et la partagent. Le Cénacle a conçu le guide de lecture 2027 que vous suivez dans Philapp.",
+      en: "The Cenacle gathers CMP Lubumbashi's Friends of the Bible: brothers and sisters who read the whole of Scripture together, day after day, meditate on it and share it. The Cenacle designed the 2027 reading guide you follow in Philapp."
+    },
+    how: [
+      { t: { fr: "Lire chaque jour", en: "Read every day" }, d: { fr: "Chacun suit le passage du jour du guide 2027, seul ou en famille.", en: "Everyone follows the day's passage from the 2027 guide, alone or with family." } },
+      { t: { fr: "Méditer avec LAMPE", en: "Meditate with LAMPE" }, d: { fr: "Lire, Aimer, Méditer, Pratiquer, Partager, Étudier : six étapes simples pour laisser la Parole agir.", en: "Read, Love, Meditate, Practise, Share, Study: six simple steps to let the Word work." } },
+      { t: { fr: "Noter ses pensées", en: "Write your thoughts" }, d: { fr: "Après la lecture, écrivez « Mes pensées du jour » et ce que vous voulez apporter « Pour le Cénacle ».", en: "After reading, write “My thoughts of the day” and what you want to bring “For the Cenacle”." } },
+      { t: { fr: "Partager en groupe", en: "Share as a group" }, d: { fr: "Lors des rencontres du Cénacle, chacun partage ce qu'il a reçu ; on prie et on avance ensemble.", en: "At Cenacle meetings everyone shares what they received; we pray and move forward together." } }
+    ],
+    team: [
+      { name: "Félicité KAJ KABELENGA", role: { fr: "Responsable du département", en: "Head of department" }, lead: true },
+      { name: "Gloire-Costa KADIMA KONDOKO", role: { fr: "Responsable adjoint", en: "Deputy head" }, lead: true },
+      { name: "Pasteur Henri-Fabrice BUKASA", role: { fr: "Pasteur", en: "Pastor" } }
+    ],
+    members: ["Dieudonné LUKAKO", "Jacques MUTOMBO MBENDELA", "Lisa SULA", "Naomie KOKOPA", "Naomie MBINZ", "Philip NAWEJ KAYOMB", "Elvine ILUNGA", "Hurianne KAJ NAWEJ", "Olivier MBALA", "Grâce ZAÏNA"]
+  },
+
+  /* Albums photo hébergés dans l'application (en plus des albums automatiques) */
+  albums: [
+    { id: "femmes-2026-12", title: "Département des Femmes", date: "2026-12-09", source: "facebook", link: "https://www.facebook.com/CMPLubumbashi/photos",
+      photos: Array.from({ length: 41 }, (_, i) => { const n = String(i + 1).padStart(2, "0"); return { src: `media/femmes-2026/p${n}.jpg`, thumb: `media/femmes-2026/t/p${n}.jpg` }; }) }
+  ]
 };

@@ -1,7 +1,7 @@
 /* ══════════ Philapp v2 — coquille, routeur, interactions ══════════ */
 (function () {
   const app = document.getElementById("app");
-  const NAV = [["today", "#/", "home"], ["bible", "#/bible", "book"], ["plan", "#/plan", "plan"], ["media", "#/media", "media"], ["church", "#/church", "church"]];
+  const NAV = [["today", "#/", "home"], ["bible", "#/bible", "book"], ["plan", "#/plan", "plan"], ["media", "#/media", "media"], ["cenacle", "#/cenacle", "users"], ["church", "#/church", "church"]];
 
   const ROUTES = [
     [/^$|^today$/, "today", () => VIEWS.today(), () => VIEWS.today.mount()],
@@ -15,6 +15,7 @@
     [/^journal$/, "today", (m, q) => VIEWS.journal(q)],
     [/^note\/([\w-]+)$/, "today", (m, q) => VIEWS.note(m[1], q)],
     [/^media$/, "media", (m, q) => VIEWS.media(q), (m, q) => VIEWS.media.mount(q)],
+    [/^cenacle$/, "cenacle", () => VIEWS.cenacle()],
     [/^church$/, "church", () => VIEWS.church(), () => VIEWS.church.mount()],
     [/^settings$/, "church", () => VIEWS.settings(), () => VIEWS.settings.mount()],
     [/^versions$/, "church", () => VIEWS.versions(), () => VIEWS.versions.mount()],
@@ -116,7 +117,54 @@
   }
 
   /* ───────── Lecture audio (voix) avec mini-lecteur ───────── */
-  function stopAudioBar() { document.getElementById("audiobar")?.remove(); document.body.classList.remove("has-audio"); }
+  function stopAudioBar() { try { hAudio && hAudio.pause(); } catch (e) {} document.getElementById("audiobar")?.remove(); document.body.classList.remove("has-audio"); }
+  /* Bible lue par une voix humaine (enregistrements WordProject, un fichier par chapitre).
+     Français : Louis Segond (7) · Anglais : King James (1). Sinon : voix de synthèse. */
+  let hAudio;
+  const HUMAN_LANG = { fr: 7, en: 1 };
+  const humanUrl = (lang, b, c) => `https://www.wordproaudio.net/bibles/app/audio/${HUMAN_LANG[lang]}/${b}/${c}.mp3`;
+  function listenHuman(root) {
+    const lang = versionById(S.version).lang;
+    if (!HUMAN_LANG[lang] || !navigator.onLine || S.voiceMode === "robot") return listenIn(root);
+    if (document.getElementById("audiobar")) { hAudio && hAudio.pause(); Speech.stop(); stopAudioBar(); return; }
+    const parts = $$(".text[data-b]", root).map(x => [+x.dataset.b, +x.dataset.c]);
+    if (!parts.length) return;
+    let i = 0;
+    hAudio = hAudio || new Audio();
+    const bar = document.createElement("div"); bar.id = "audiobar"; bar.className = "audiobar";
+    document.body.appendChild(bar); document.body.classList.add("has-audio");
+    const paint = () => {
+      const [b, c] = parts[i];
+      bar.innerHTML = `<div class="t"><b>${esc(bookName(b))} ${c}</b><span>${esc(t("audio_human"))} · <button data-au="robot" style="border:0;background:none;padding:0;text-decoration:underline;font-size:inherit;color:inherit">${esc(t("audio_robot"))}</button></span>
+        <i class="pg"><i id="au-pg"></i></i></div>
+        <button class="spd" data-au="rate">${hAudio.playbackRate}×</button>
+        <button class="iconbtn" data-au="prev" aria-label="${esc(t("prev"))}" ${i ? "" : "disabled"}>${icon("left", "sm")}</button>
+        <button class="iconbtn main-b" data-au="toggle" aria-label="${esc(t("listen"))}">${icon(hAudio.paused ? "play" : "pause", "sm")}</button>
+        <button class="iconbtn" data-au="next" aria-label="${esc(t("next"))}" ${i < parts.length - 1 ? "" : "disabled"}>${icon("right", "sm")}</button>
+        <button class="iconbtn" data-au="close" aria-label="${esc(t("stop"))}">${icon("x", "sm")}</button>`;
+    };
+    const play = k => {
+      i = k; const [b, c] = parts[i];
+      hAudio.src = humanUrl(lang, b, c); hAudio.playbackRate = S.audioRate || 1;
+      hAudio.play().catch(() => { stopAudioBar(); listenIn(root); });
+      paint();
+      $(`.text[data-b="${b}"][data-c="${c}"]`, root)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    };
+    hAudio.onplay = hAudio.onpause = () => { const tg = bar.querySelector('[data-au="toggle"]'); if (tg) tg.innerHTML = icon(hAudio.paused ? "play" : "pause", "sm"); };
+    hAudio.ontimeupdate = () => { const p = document.getElementById("au-pg"); if (p && hAudio.duration) p.style.width = (hAudio.currentTime / hAudio.duration * 100) + "%"; };
+    hAudio.onended = () => { if (i < parts.length - 1) play(i + 1); else paint(); };
+    hAudio.onerror = () => { if (document.getElementById("audiobar") === bar) { stopAudioBar(); toast(t("offline_err").split(".")[0]); listenIn(root); } };
+    bar.addEventListener("click", ev => {
+      const k = ev.target.closest("[data-au]")?.dataset.au; if (!k) return;
+      if (k === "toggle") hAudio.paused ? hAudio.play() : hAudio.pause();
+      if (k === "prev") play(i - 1);
+      if (k === "next") play(i + 1);
+      if (k === "rate") { const r = [0.8, 0.9, 1, 1.15, 1.3]; S.audioRate = r[(r.indexOf(hAudio.playbackRate) + 1) % r.length] || 1; save(); hAudio.playbackRate = S.audioRate; paint(); }
+      if (k === "robot") { hAudio.pause(); stopAudioBar(); listenIn(root); }
+      if (k === "close") { hAudio.pause(); stopAudioBar(); }
+    });
+    play(0);
+  }
   function listenIn(root) {
     const vs = $$(".text .v", root);
     if (!vs.length) return;
@@ -252,12 +300,13 @@
       el.disabled = false;
     },
     "rm-version": async (el) => { await Bible.remove(el.dataset.v); route(); },
-    "listen-reading": () => listenIn($("#reader")),
-    "listen-chapter": () => listenIn($(".reader")),
+    "listen-reading": () => listenHuman($("#reader")),
+    "listen-chapter": () => listenHuman($(".reader")),
     "text-size": () => textSheet(),
     "ui-scale": (el) => { S.uiScale = +el.dataset.v; save(); applyTheme(); $$('[data-act="ui-scale"]').forEach(b => b.classList.toggle("on", b === el)); },
     lh: (el) => { S.lh = +el.dataset.v; save(); applyTheme(); $$('[data-act="lh"]').forEach(b => b.classList.toggle("on", b === el)); },
     font: (el) => { S.font = el.dataset.v; save(); $$('[data-act="font"]').forEach(b => b.classList.toggle("on", b === el)); $$(".text").forEach(x => x.classList.toggle("sans", S.font === "sans")); $$(".preview-text").forEach(p => p.style.fontFamily = S.font === "sans" ? "var(--sans)" : ""); },
+    "voice-mode": (el) => { S.voiceMode = el.dataset.v; save(); $$('[data-act="voice-mode"]').forEach(b => b.classList.toggle("on", b === el)); },
     "voice-test": () => { Speech.speak([{ id: 0, text: t("voice_sample") }], { lang: versionById(S.version).lang }); },
     "nav-chapter": (el) => {
       const [, , b0, c0] = location.hash.match(/(bible)\/(\d+)\/(\d+)/) || []; let b = +b0, c = +c0 + (+el.dataset.dir);
@@ -282,7 +331,7 @@
       if (/Android|iPhone/i.test(navigator.userAgent)) window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); else shareText(msg);
     },
     "play-video": (el) => playMedia({ yt: el.dataset.yt, audio: el.dataset.a, title: el.dataset.t, speaker: el.dataset.s, date: el.dataset.d }),
-    "open-album": (el) => openAlbum(Feed.get().albums[+el.dataset.i]),
+    "open-album": (el) => openAlbum(allAlbums()[+el.dataset.i]),
     "share-media": (el) => shareText(`${el.dataset.t}\n${el.dataset.u}`),
     "au-toggle": () => audio && (audio.paused ? audio.play() : audio.pause()),
     "au-back": () => audio && (audio.currentTime = Math.max(0, audio.currentTime - 15)),
@@ -319,7 +368,7 @@
     "alarm-test": () => Alarm.ring(true),
     "alarm-ics": () => Alarm.ics(),
     "onb-plan": (el) => { S.plan = el.dataset.v; if (el.dataset.v === "en" && S.version === "FRLSG" && S.lang === "en") S.version = "KJV"; save(); route(); },
-    "onb-profile": () => { const f = document.querySelector('[data-form="onb-profile"]'); S.name = f.name.value.trim(); S.assembly = f.assembly.value.trim() || S.assembly; save(); location.hash = "#/onboarding?s=2"; },
+    "onb-profile": () => { const f = document.querySelector('[data-form="onb-profile"]'); S.name = f.name.value.trim(); S.email = f.email.value.trim(); S.phone = f.phone.value.trim(); S.assembly = f.assembly.value.trim() || S.assembly; save(); location.hash = "#/onboarding?s=2"; },
     "onb-finish": async (el) => {
       if (el.dataset.alarm) { S.alarm.on = true; if ("Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch (e) {} } }
       S.onboarded = true; save(); location.hash = "#/";
@@ -386,6 +435,7 @@
     const f = ev.target; const k = f.dataset.form; if (!k) return;
     ev.preventDefault();
     if (k === "search") { location.hash = "#/search?q=" + encodeURIComponent(f.q.value.trim()); }
+    if (k === "account") { S.name = f.name.value.trim(); S.email = f.email.value.trim(); S.phone = f.phone.value.trim(); save(); toast(t("account_saved")); route(); }
     if (k === "profile") { S.name = f.name.value.trim(); S.assembly = f.assembly.value.trim(); save(); closeSheet(); route(); }
     if (k === "note") {
       const id = f.dataset.id; let n = id ? S.notes.find(x => x.id === id) : null;

@@ -6,7 +6,8 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 const OUT = "data/feed.json";
 const CHANNELS = [
   { id: "UC3r6j8724Fn1V2vpvVwnUdA", source: "lubumbashi" },
-  { id: "UCBIVcaYtQHKDbfvD2sh-AJw", source: "kinshasa" }
+  { id: "UCBIVcaYtQHKDbfvD2sh-AJw", source: "kinshasa" },
+  { id: "UCLp18bcg9ZMQWXaaqtqJn_A", source: "tothy" }
 ];
 
 const decode = s => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
@@ -14,6 +15,7 @@ const pick = (xml, tag) => { const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\
 
 function classify(title) {
   const t = title.toLowerCase();
+  if (/d[ée]claration/.test(t)) return "declaration";
   if (/rejoignez|invitation|programme|ce dimanche|ce mercredi|ce vendredi|annonce/.test(t)) return "announce";
   if (/veill|pri[eè]re|intercession|je[uû]ne/.test(t)) return "prayer";
   if (/t[ée]moignage/.test(t)) return "testimony";

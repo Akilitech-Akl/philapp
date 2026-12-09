@@ -228,3 +228,27 @@ Object.assign(I18N.en, {
   prev: "Previous", next: "Next", version: "Version", retry: "Retry", clear: "Clear", copied: "Copied to clipboard", autosaved: "Saved automatically",
   verse_of_day: "Verse of the day", hello_m: "Good morning", hello_a: "Good afternoon", hello_e: "Good evening"
 });
+
+/* v3 */
+Object.assign(I18N.fr, {
+  cenacle: "Cénacle", cenacle_how: "Comment fonctionne le Cénacle", cenacle_team: "Responsables", cenacle_members: "Les membres",
+  cenacle_notes: "Mes notes pour le Cénacle", cenacle_notes_sub: "Ce que vous apporterez à la prochaine rencontre",
+  account_title: "Mon compte", account_sub: "Vos coordonnées restent sur votre téléphone et servent à sauvegarder vos notes et votre progression.",
+  email: "Adresse e-mail", phone: "Téléphone", save_account: "Enregistrer", account_saved: "Coordonnées enregistrées",
+  audio_human: "Voix humaine", audio_human_sub: "Bible lue par un lecteur (Louis Segond)", audio_robot: "Voix de synthèse",
+  audio_source: "Audio : WordProject", declarations: "Déclarations", reading_today: "Lecture du jour",
+  starts_in: "Le parcours 2027 commence dans {n} jours", read_now: "Vous pouvez déjà commencer à lire.",
+  photos_count: "{n} photos", footer_rights: "Tous droits réservés"
+});
+Object.assign(I18N.en, {
+  cenacle: "Cenacle", cenacle_how: "How the Cenacle works", cenacle_team: "Leaders", cenacle_members: "Members",
+  cenacle_notes: "My notes for the Cenacle", cenacle_notes_sub: "What you will bring to the next meeting",
+  account_title: "My account", account_sub: "Your details stay on your phone and are used to keep your notes and progress.",
+  email: "Email address", phone: "Phone", save_account: "Save", account_saved: "Details saved",
+  audio_human: "Human voice", audio_human_sub: "Bible read by a narrator (KJV)", audio_robot: "Synthetic voice",
+  audio_source: "Audio: WordProject", declarations: "Declarations", reading_today: "Today's reading",
+  starts_in: "The 2027 journey starts in {n} days", read_now: "You can already start reading.",
+  photos_count: "{n} photos", footer_rights: "All rights reserved"
+});
+I18N.fr.mcats = Object.assign({}, I18N.fr.mcats, { declaration: "Déclarations" });
+I18N.en.mcats = Object.assign({}, I18N.en.mcats, { declaration: "Declarations" });

@@ -20,7 +20,7 @@
       return this.get();
     },
     videos(cat, source = "lubumbashi") {
-      return this.get().videos.filter(v => v.cat !== "announce" && (!source || v.source === source) && (!cat || v.cat === cat));
+      return this.get().videos.filter(v => v.cat !== "announce" && (!source || v.source === source || (source === "lubumbashi" && v.source === "tothy")) && (!cat || v.cat === cat));
     }
   };
 

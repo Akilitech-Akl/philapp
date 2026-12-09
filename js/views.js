@@ -42,67 +42,47 @@
     const done = isDone(m, d);
     const daysTo = Math.ceil((new Date(PLAN_YEAR, 0, 1) - now) / 864e5);
     const dayIndex = GUIDE[S.plan].slice(0, m).reduce((a, x) => a + x.length, 0) + d;
-    const steps = STEPS[S.plan][L()];
     const pct = Math.round(st.days / st.total * 100);
     const note = S.notes.find(n => n.dayKey === doneKey(m, d));
     const a = S.alarm;
+    const fav = S.fav[`${vref.b}:${vref.c}:${vref.v1}`];
     return `
-    <div class="page enter">
-      <div class="home-top">
-        <div class="t"><div class="date">${esc(fmtDate(now, { weekday: "long", day: "numeric", month: "long" }))}</div>
-        <h1>${esc(greet())}${first ? `, <em>${esc(first)}</em>` : ""}</h1></div>
-        ${avatar()}
+    <section class="hh">
+      <img class="bg" src="media/femmes-2026/p07.jpg" alt="">
+      <div class="hh-top">${wordmark("xs")}${avatar()}</div>
+      <div class="hh-txt">
+        <div class="date">${esc(fmtDate(now, { weekday: "long", day: "numeric", month: "long" }))}</div>
+        <h1>${esc(greet())}${first ? `, <em>${esc(first)}</em>` : ""}</h1>
+        ${now.getFullYear() < PLAN_YEAR && daysTo > 0 ? `<p class="cd"><b>J−${daysTo}</b> ${esc(t("starts_in", { n: daysTo }))}. ${esc(t("read_now"))}</p>` : ""}
       </div>
-
-      ${now.getFullYear() < PLAN_YEAR && daysTo > 0 ? `
-      <div class="countdown"><div class="n">${daysTo}<small>${esc(t("days_word"))}</small></div>
-        <p><b>${esc(t("year_starts_t", { n: daysTo }))}</b><br>${esc(t("year_starts_p"))}</p></div>` : ""}
-
-      <section class="verse-card" aria-label="${esc(t("verse_of_day"))}">
-        <span class="orb o1"></span><span class="orb o2"></span><span class="shine"></span>
-        <div class="eyebrow">${esc(t("verse_of_day"))}</div>
-        <blockquote id="vod-text"><span class="skeleton" style="display:block;opacity:.2"></span><span class="skeleton" style="display:block;width:70%;opacity:.2"></span></blockquote>
-        <div class="ref">${esc(refLabel(vref))} <span>· ${esc(versionById(S.version).short)}</span></div>
-        <div class="bar">
-          <button data-act="vod-listen">${icon("speaker", "sm")} ${esc(t("listen"))}</button>
-          <span class="sp"></span>
-          <button class="icon" data-act="vod-wall" aria-label="${esc(t("wallpaper"))}" title="${esc(t("wallpaper"))}">${icon("wall", "sm")}</button>
-          <button class="icon ${S.fav[`${vref.b}:${vref.c}:${vref.v1}`] ? "on" : ""}" data-act="vod-fav" aria-label="${esc(t("favorite"))}">${icon("star", "sm")}</button>
-          <button class="icon" data-act="vod-share" aria-label="${esc(t("share"))}">${icon("share", "sm")}</button>
+    </section>
+    <div class="page enter home">
+      <section class="vod" aria-label="${esc(t("verse_of_day"))}">
+        <div class="lbl">${esc(t("verse_of_day"))}</div>
+        <blockquote id="vod-text"><span class="skeleton"></span><span class="skeleton" style="width:70%"></span></blockquote>
+        <div class="vod-f">
+          <span class="ref">${esc(refLabel(vref))} · ${esc(versionById(S.version).short)}</span>
+          <button data-act="vod-listen" aria-label="${esc(t("listen"))}">${icon("speaker", "xs")}</button>
+          <button data-act="vod-wall" aria-label="${esc(t("wallpaper"))}">${icon("wall", "xs")}</button>
+          <button class="${fav ? "on" : ""}" data-act="vod-fav" aria-label="${esc(t("favorite"))}">${icon("star", "xs")}</button>
+          <button data-act="vod-share" aria-label="${esc(t("share"))}">${icon("share", "xs")}</button>
         </div>
       </section>
 
-      <section class="card today-card">
-        <div class="top">
-          <div class="ringp" style="--p:${Math.max(pct, 2)}"><b>${dayIndex}<small>${esc(t("day"))}</small></b></div>
-          <div class="t">
-            <div class="eyebrow">${esc(t("reading_of_day"))}</div>
-            <h3>${esc(e && e.c ? t("catchup") : readingLabel(e))}</h3>
-            <div class="meta">${e && e.m ? esc(t("reread")) + " · " : ""}${st.streak ? `${st.streak} ${esc(t("streak"))}` : `${st.days}/${st.total} ${esc(t("days_read"))}`}</div>
-            ${done ? `<span class="done-pill">${icon("check", "xs")} ${esc(t("done_today"))}</span>` : ""}
-          </div>
-        </div>
-        <a class="btn block ${done ? "soft" : "sun"}" href="#/read/${m + 1}/${d}">${icon("bookopen", "sm")} ${esc(done ? t("read_again") : t("start_reading"))}</a>
-      </section>
-
-      <a class="card mini-row" href="#/read/${m + 1}/${d}?notes=1">
-        <span class="badge-ico terra">${icon("pen", "sm")}</span>
-        <div class="t"><b>${esc(t("my_thoughts"))}</b><span>${note && (note.text || note.cenacle) ? esc((note.text || note.cenacle).slice(0, 70)) + "…" : esc(t("thoughts_ph"))}</span></div>${icon("right", "sm chev")}
+      <a class="rd" href="#/read/${m + 1}/${d}">
+        <span class="ringp sm" style="--p:${Math.max(pct, 2)}"><b>${dayIndex}</b></span>
+        <span class="t"><small>${esc(t("reading_today"))}${done ? " · " + esc(t("done_today")) : ""}</small><b>${esc(e && e.c ? t("catchup") : readingLabel(e))}</b>
+          <span>${st.streak ? `${st.streak} ${esc(t("streak"))}` : `${st.days}/${st.total} ${esc(t("days_read"))}`}</span></span>
+        <span class="go">${icon(done ? "check" : "right", "sm")}</span>
       </a>
-      <div class="card mini-row">
-        <span class="badge-ico gold">${icon("alarm", "sm")}</span>
-        <a class="t" href="#/alarm-settings"><b>${esc(t("alarm_short"))}</b><span>${a.on ? esc(a.time.replace(":", "h")) + " · " + esc(t("alarm_voice")) : esc(t("alarm_off_sub"))}</span></a>
-        <label class="toggle"><input type="checkbox" data-act="alarm-on" ${a.on ? "checked" : ""}><i></i></label>
+
+      <div class="lst">
+        <a href="#/read/${m + 1}/${d}?notes=1"><span class="i">${icon("pen", "xs")}</span><span class="t"><b>${esc(t("my_thoughts"))}</b><span>${note && (note.text || note.cenacle) ? esc((note.text || note.cenacle).slice(0, 60)) + "…" : esc(t("thoughts_ph"))}</span></span>${icon("right", "xs chev")}</a>
+        <div><span class="i">${icon("alarm", "xs")}</span><a class="t" href="#/alarm-settings"><b>${esc(t("alarm_short"))}</b><span>${a.on ? esc(a.time.replace(":", "h")) : esc(t("alarm_off_sub"))}</span></a>
+          <label class="toggle sm"><input type="checkbox" data-act="alarm-on" ${a.on ? "checked" : ""}><i></i></label></div>
       </div>
 
       <section class="section" id="home-edify">${homeEdify()}</section>
-
-      <section class="section">
-        <div class="section-head"><h2>${esc(t("lampe_title"))}</h2></div>
-        <p class="small muted" style="margin:-6px 0 12px">${esc(t("lampe_sub"))}</p>
-        <div class="lampe-strip${steps.length === 4 ? " four" : ""}">${steps.map((s, i) => `<div><b><i>${i + 1}</i>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join("")}</div>
-      </section>
-
       ${partners()}
     </div>`;
   };
@@ -500,7 +480,7 @@
     if (tab === "podcast") return podcastBody(cat);
     if (tab === "gallery") return galleryBody();
     const all = Feed.videos();
-    const cats = ["teaching", "prayer", "worship"];
+    const cats = ["teaching", "declaration", "prayer", "worship"];
     const list = all.filter(v => !cat || v.cat === cat);
     const top = list[0];
     return `
@@ -532,12 +512,14 @@
       ${(C().books || []).length ? `<div class="section"><div class="section-head"><h2>${esc(t("pod_books"))}</h2></div>
         ${C().books.map(bk => `<${bk.link ? `a href="${esc(bk.link)}" target="_blank" rel="noopener"` : "div"} class="card bookpod"><span class="cover">${esc(bk.author.replace(/^Pasteur\s+/, ""))}</span><span class="t"><b>${esc(tr(bk.title))}</b><span>${esc(tr(bk.desc))}</span></span></${bk.link ? "a" : "div"}>`).join("")}</div>` : ""}`;
   }
+  function allAlbums() { return [...(C().albums || []), ...(Feed.get().albums || [])].sort((a, b) => (b.date || "").localeCompare(a.date || "")); }
+  window.allAlbums = allAlbums;
   function galleryBody() {
-    const al = Feed.get().albums || [];
+    const al = allAlbums();
     return `<div class="section" style="margin-top:1.25rem"><div class="section-head"><h2>${esc(t("gallery_title"))}</h2></div>
       <p class="small muted" style="margin:-8px 0 14px">${esc(t("gallery_sub"))}</p>
       ${al.length ? `<div class="albums">${al.map((a, i) => `<button class="album" data-act="open-album" data-i="${i}">
-        <img loading="lazy" src="${esc(a.photos[0].src)}" ${a.photos[0].fallback ? `onerror="this.onerror=null;this.src='${esc(a.photos[0].fallback)}'"` : ""} alt="">
+        <img loading="lazy" src="${esc(a.photos[0].thumb || a.photos[0].src)}" ${a.photos[0].fallback ? `onerror="this.onerror=null;this.src='${esc(a.photos[0].fallback)}'"` : ""} alt="">
         <span class="count">${a.photos.length} ${esc(t("photos"))}</span>
         <span class="cap"><b>${esc(a.title)}</b><span>${esc(shortDate(a.date))}</span></span></button>`).join("")}</div>`
         : `<div class="empty"><div class="badge-ico gold">${icon("image", "lg")}</div><b>${esc(t("gallery_title"))}</b><p>${esc(L() === "en" ? "Photos coming soon." : "Les photos arrivent bientôt.")}</p></div>`}</div>`;
@@ -636,13 +618,19 @@
     <div class="page enter">
       <div class="card profile-card">
         <label class="avatar">${S.photo || (u && u.photo) ? `<img src="${esc(S.photo || u.photo)}" alt="">` : (initials(S.name) || icon("user"))}<input type="file" accept="image/*" data-act="photo" hidden></label>
-        <div class="t"><b>${esc(S.name || (L() === "en" ? "Guest" : "Invité"))}</b><span>${esc(u ? (u.email || u.phone) : S.assembly)}</span></div>
+        <div class="t"><b>${esc(S.name || (L() === "en" ? "Guest" : "Invité"))}</b><span>${esc(u ? (u.email || u.phone) : (S.email || S.phone || S.assembly))}</span></div>
         <button class="btn sm soft" data-act="edit-profile">${icon("pen", "xs")}</button>
       </div>
 
       <div class="card account" style="margin-top:12px">
         ${u ? `<b>${esc(t("account"))}</b><p>${esc(t("signed_as"))} · ${esc(u.email || u.phone)}</p><button class="gbtn" data-act="logout">${icon("logout", "sm")} ${esc(t("logout"))}</button>`
-          : `<b>${esc(t("login_title"))}</b><p>${esc(Auth.enabled ? t("login_sub") : t("login_off"))}</p>
+          : `<b>${esc(t("account_title"))}</b><p>${esc(t("account_sub"))}</p>
+          <form data-form="account" class="acc-form">
+            <label class="field"><span>${esc(t("name"))}</span><input class="input" name="name" value="${esc(S.name)}" autocomplete="name"></label>
+            <label class="field"><span>${esc(t("email"))}</span><input class="input" type="email" name="email" value="${esc(S.email || "")}" autocomplete="email" inputmode="email" placeholder="nom@gmail.com"></label>
+            <label class="field"><span>${esc(t("phone"))}</span><input class="input" type="tel" name="phone" value="${esc(S.phone || "")}" autocomplete="tel" placeholder="+243 …"></label>
+            <button class="btn block sm" style="margin-top:12px">${esc(t("save_account"))}</button>
+          </form>
           ${Auth.enabled ? `<button class="gbtn" data-act="login-google">${icon("google", "sm")} ${esc(t("login_google"))}</button><button class="gbtn" data-act="login-phone">${icon("phone", "sm")} ${esc(t("login_phone"))}</button>` : ""}`}
       </div>
 
@@ -651,7 +639,8 @@
           <a class="row" href="#/versions"><span class="badge-ico">${icon("book", "sm")}</span><div class="t"><b>${esc(t("default_version"))}</b><span>${esc(ver.name)}</span></div>${icon("right", "sm chev")}</a>
           <a class="row" href="#/plan"><span class="badge-ico">${icon("plan", "sm")}</span><div class="t"><b>${esc(t("reading_plan"))}</b><span>${esc(S.plan === "fr" ? t("plan_fr") : t("plan_en") + " · " + t("plan_en_tag"))}</span></div>${icon("right", "sm chev")}</a>
           ${textSettings()}
-          <div class="set-block"><b>${esc(t("voice"))}</b><span>${esc(t("voice_tip"))}</span>
+          <div class="set-block"><b>${esc(t("voice"))}</b><span>${esc(t("audio_human_sub"))} · ${esc(t("audio_source"))}</span>
+            <div class="seg" style="margin-top:10px"><button class="${S.voiceMode !== "robot" ? "on" : ""}" data-act="voice-mode" data-v="human">${esc(t("audio_human"))}</button><button class="${S.voiceMode === "robot" ? "on" : ""}" data-act="voice-mode" data-v="robot">${esc(t("audio_robot"))}</button></div>
             <div style="display:flex;gap:8px;margin-top:10px"><select class="select" data-act="voice" id="voice-sel" style="flex:1"><option value="">${esc(t("voice_auto"))}</option></select>
             <button class="btn soft sm" data-act="voice-test" style="height:46px" aria-label="${esc(t("voice_test"))}">${icon("play", "xs")}</button></div>
             <label class="field" style="margin-top:12px"><span>${esc(t("speed"))} · <em id="rate-v" style="font-style:normal">${S.rate}×</em></span><input type="range" min="0.6" max="1.4" step="0.1" value="${S.rate}" data-act="rate"></label>
@@ -756,6 +745,44 @@
     </div>`;
   };
 
+  /* ───────────────────────── Le Cénacle ───────────────────────── */
+  V.cenacle = () => {
+    const c = C().cenacle;
+    const steps = STEPS[S.plan][L()];
+    const mine = S.notes.filter(n => (n.cenacle || "").trim()).slice(0, 3);
+    return `<div class="page enter">
+      <header class="cn-hero">
+        <img src="icons/partners/logo_cenacle.png" alt="" class="lg">
+        <div class="lbl">${esc(tr(c.sub))}</div>
+        <h1>${esc(tr(c.title))}</h1>
+        <p>${esc(tr(c.intro))}</p>
+      </header>
+
+      <section class="section"><div class="section-head"><h2>${esc(t("lampe_title"))}</h2></div>
+        <ol class="lampe">${steps.map((s, i) => `<li><i>${esc(s[0][0])}</i><div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div></li>`).join("")}</ol>
+      </section>
+
+      <section class="section"><div class="section-head"><h2>${esc(t("cenacle_how"))}</h2></div>
+        <div class="how">${c.how.map((h, i) => `<div><span class="n">${i + 1}</span><b>${esc(tr(h.t))}</b><p>${esc(tr(h.d))}</p></div>`).join("")}</div>
+      </section>
+
+      <section class="section"><div class="section-head"><h2>${esc(t("cenacle_notes"))}</h2><a href="#/journal?c=cenacle">${esc(t("see_all"))}</a></div>
+        <p class="hint">${esc(t("cenacle_notes_sub"))}</p>
+        ${mine.length ? `<div class="lst">${mine.map(n => `<a href="#/note/${n.id}"><span class="i">${icon("users", "xs")}</span><span class="t"><b>${esc(n.title || "")}</b><span>${esc(n.cenacle.slice(0, 80))}</span></span>${icon("right", "xs chev")}</a>`).join("")}</div>`
+          : `<a class="lst-empty" href="#/read/${todayMD().m + 1}/${todayMD().d}?notes=1">${icon("pen", "xs")} ${esc(t("my_thoughts"))}</a>`}
+      </section>
+
+      <section class="section"><div class="section-head"><h2>${esc(t("cenacle_team"))}</h2></div>
+        <div class="team">${c.team.map(p => `<div><span class="av">${esc(initials(p.name))}</span><b>${esc(p.name)}</b><span>${esc(tr(p.role))}</span></div>`).join("")}</div>
+      </section>
+
+      <section class="section"><div class="section-head"><h2>${esc(t("cenacle_members"))}</h2><span class="small muted">${c.members.length + c.team.length}</span></div>
+        <div class="members">${c.members.map(n => `<span>${esc(n)}</span>`).join("")}</div>
+      </section>
+      ${partners()}
+    </div>`;
+  };
+
   /* ───────────────────────── Accueil des nouveaux ───────────────────────── */
   V.onboarding = (q) => {
     const step = +(new URLSearchParams(q || "").get("s") || 0);
@@ -773,6 +800,8 @@
       <h1 class="h-xl">${esc(t("onb_2_t"))}</h1>
       <form data-form="onb-profile">
         <label class="field"><span>${esc(t("name"))}</span><input class="input" name="name" value="${esc(S.name)}" autocomplete="name" style="height:52px"></label>
+        <label class="field"><span>${esc(t("email"))}</span><input class="input" type="email" name="email" value="${esc(S.email || "")}" autocomplete="email" inputmode="email" placeholder="nom@gmail.com" style="height:52px"></label>
+        <label class="field"><span>${esc(t("phone"))}</span><input class="input" type="tel" name="phone" value="${esc(S.phone || "")}" autocomplete="tel" placeholder="+243 …" style="height:52px"></label>
         <label class="field"><span>${esc(t("assembly"))}</span><input class="input" name="assembly" value="${esc(S.assembly)}" style="height:52px"></label>
       </form></div>
       <div class="actions"><button class="btn block" data-act="onb-profile" style="height:52px">${esc(t("onb_next"))}</button></div></div>`;
