@@ -1,8 +1,8 @@
 /* Service worker Philapp : application disponible hors ligne. */
-const VERSION = "philapp-v6";
+const VERSION = "philapp-v7";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/app.css",
-  "js/books.js", "js/plan.js", "js/church.js", "js/i18n.js", "js/icons.js", "js/bible.js", "js/core.js", "js/config.js", "js/extras.js", "js/views.js", "js/app.js",
+  "js/books.js", "js/plan.js", "js/church.js", "js/i18n.js", "js/icons.js", "js/bible.js", "js/core.js", "js/config.js", "js/extras.js", "js/cloud.js", "js/views.js", "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png",
   "icons/partners/logo_cmp.png", "icons/partners/logo_ad.png", "icons/partners/logo_cenacle.png"
 ];
@@ -45,5 +45,16 @@ self.addEventListener("notificationclick", e => {
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
     for (const c of cs) { c.focus(); c.postMessage({ url: target }); return; }
     return self.clients.openWindow("./" + target);
+  }));
+});
+
+/* Notifications envoyées depuis le tableau de bord (Firebase Cloud Messaging, messages « data ») */
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { data: { body: e.data && e.data.text() } }; }
+  const m = Object.assign({}, d.notification || {}, d.data || {});
+  e.waitUntil(self.registration.showNotification(m.title || "Philapp · CMP Lubumbashi", {
+    body: m.body || "", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
+    image: m.image || undefined, tag: m.tag || undefined, data: { url: m.url || "#/" }
   }));
 });

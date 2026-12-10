@@ -1,0 +1,40 @@
+rules_version = '2';
+// Règles de sécurité Philapp — à coller dans Firebase > Firestore Database > Règles
+// Rôles (collection roles/{uid}) : "super" = contrôle total · "editor" = contenus et notifications
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() { return get(/databases/$(db)/documents/roles/$(request.auth.uid)).data.role; }
+    function isSuper() { return signedIn() && role() == "super"; }
+    function isEditor() { return signedIn() && role() in ["super", "editor"]; }
+
+    // Équipe du tableau de bord : seul le super admin nomme ou retire
+    match /roles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isSuper());
+      allow write: if isSuper();
+    }
+    // Inscrits : chacun sa fiche ; le super admin voit tout le monde
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isSuper());
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if signedIn() && (request.auth.uid == uid || isSuper());
+    }
+    // Contenus (annonces, podcasts, chants, albums) : publics une fois publiés
+    match /content/{id} {
+      allow read: if resource.data.published == true || isEditor();
+      allow create, update: if isEditor() && request.resource.data.type in ["announce", "podcast", "song", "album"];
+      allow delete: if isEditor();
+    }
+    // File d'envoi des notifications (traitée par l'action GitHub « notify »)
+    match /outbox/{id} {
+      allow read: if isEditor();
+      allow create: if isEditor() && request.resource.data.sent == false;
+      allow update, delete: if isSuper();
+    }
+    // Téléphones abonnés aux notifications
+    match /tokens/{token} {
+      allow create, update: if request.resource.data.keys().hasOnly(["lang", "uid", "createdAt", "ua"]);
+      allow read, delete: if isSuper();
+    }
+  }
+}

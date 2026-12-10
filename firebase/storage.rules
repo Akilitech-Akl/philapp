@@ -1,0 +1,17 @@
+rules_version = '2';
+// Règles des fichiers Philapp — à coller dans Firebase > Storage > Règles
+service firebase.storage {
+  match /b/{bucket}/o {
+    function canEdit() {
+      return request.auth != null
+        && firestore.get(/databases/(default)/documents/roles/$(request.auth.uid)).data.role in ["super", "editor"];
+    }
+    match /media/{all=**} {
+      allow read: if true;
+      allow create, update: if canEdit()
+        && request.resource.size < 80 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('audio/.*'));
+      allow delete: if canEdit();
+    }
+  }
+}

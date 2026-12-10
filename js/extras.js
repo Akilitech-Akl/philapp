@@ -25,7 +25,7 @@
   };
 
   /* ---------- Connexion Google / téléphone (Firebase, optionnel) ---------- */
-  const CFG = window.PHILAPP_CONFIG || {};
+  const CFG = self.PHILAPP_CONFIG || {};
   let fb = null;
   const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   window.Auth = {
@@ -45,6 +45,8 @@
         S.user = u ? { uid: u.uid, name: u.displayName || "", email: u.email || "", phone: u.phoneNumber || "", photo: u.photoURL || "" } : null;
         if (u && !S.name && u.displayName) S.name = u.displayName;
         save();
+        if (u && window.Cloud) Cloud.onLogin(u);
+        if (!u) S.role = "";
         if (was !== !!u) window.rerender && rerender();
       });
       try { await fb.getRedirectResult(); } catch (e) {}
@@ -62,7 +64,16 @@
       this._conf = await fb.signInWithPhoneNumber(num, this._rc);
     },
     async phoneVerify(code) { if (this._conf) await this._conf.confirm(code); },
-    async logout() { if (fb) await fb.signOut(); S.user = null; save(); rerender(); }
+    async emailLogin(email, pw, name) {
+      await this.init();
+      try { await fb.signInWithEmailAndPassword(email, pw); }
+      catch (e) {
+        if (name && /user-not-found|invalid-credential|invalid-login/.test(e.code || "")) { const c = await fb.createUserWithEmailAndPassword(email, pw); await c.user.updateProfile({ displayName: name }); S.name = S.name || name; }
+        else throw e;
+      }
+    },
+    async resetPw(email) { await this.init(); await fb.sendPasswordResetEmail(email); },
+    async logout() { if (window.Cloud) await Cloud.syncNow(); if (fb) await fb.signOut(); S.user = null; S.role = ""; save(); rerender(); }
   };
   if (Auth.enabled) setTimeout(() => Auth.init().catch(() => {}), 800);
 

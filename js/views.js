@@ -12,6 +12,7 @@
   const initials = n => (n || "").replace(/^(Pasteure?|Pst|Apôtre|Frère|Sœur)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
   const avatar = () => `<button class="avatar" data-go="#/settings" aria-label="${esc(t("settings"))}">${S.photo || (S.user && S.user.photo) ? `<img src="${esc(S.photo || S.user.photo)}" alt="">` : (initials(S.name) || icon("user", "sm"))}</button>`;
   const fmtDate = (d, opts) => d.toLocaleDateString(L() === "en" ? "en-GB" : "fr-FR", opts);
+  window.fmtDate = fmtDate;
   const thumb = (id, hq) => `https://i.ytimg.com/vi/${id}/${hq ? "maxresdefault" : "hqdefault"}.jpg`;
   const shortDate = s => s ? fmtDate(new Date(s), { day: "numeric", month: "short" }) : "";
   const greet = () => { const h = new Date().getHours(); return h < 12 ? t("hello_m") : h < 18 ? t("hello_a") : t("hello_e"); };
@@ -80,8 +81,11 @@
         <a href="#/read/${m + 1}/${d}?notes=1"><span class="i">${icon("pen", "xs")}</span><span class="t"><b>${esc(t("my_thoughts"))}</b><span>${note && (note.text || note.cenacle) ? esc((note.text || note.cenacle).slice(0, 60)) + "…" : esc(t("thoughts_ph"))}</span></span>${icon("right", "xs chev")}</a>
         <div><span class="i">${icon("alarm", "xs")}</span><a class="t" href="#/alarm-settings"><b>${esc(t("alarm_short"))}</b><span>${a.on ? esc(a.time.replace(":", "h")) : esc(t("alarm_off_sub"))}</span></a>
           <label class="toggle sm"><input type="checkbox" data-act="alarm-on" ${a.on ? "checked" : ""}><i></i></label></div>
+        ${Auth.enabled && !S.user ? `<a href="#/settings"><span class="i">${icon("user", "xs")}</span><span class="t"><b>${esc(t("join_title"))}</b><span>${esc(t("join_short"))}</span></span>${icon("right", "xs chev")}</a>` : ""}
+        ${Cloud.pushState() === "ask" ? `<div><span class="i">${icon("bell", "xs")}</span><span class="t"><b>${esc(t("notifs_church"))}</b><span>${esc(t("notifs_sub"))}</span></span><label class="toggle sm"><input type="checkbox" data-act="push-on"><i></i></label></div>` : ""}
       </div>
 
+      <div id="home-ann">${homeAnnounces()}</div>
       <section class="section" id="home-edify">${homeEdify()}</section>
       ${partners()}
     </div>`;
@@ -104,7 +108,9 @@
       } catch (e) { el.textContent = refLabel(vref); }
     }
     const before = JSON.stringify(Feed.get().videos.slice(0, 8).map(v => v.yt));
-    await Feed.load();
+    const annB = JSON.stringify(Cloud.announces().map(a => a.id + a.title));
+    await Promise.all([Feed.load(), Cloud.load()]);
+    const ab = $("#home-ann"); if (ab && JSON.stringify(Cloud.announces().map(a => a.id + a.title)) !== annB) ab.innerHTML = homeAnnounces();
     const box = $("#home-edify");
     if (box && JSON.stringify(Feed.get().videos.slice(0, 8).map(v => v.yt)) !== before) box.innerHTML = homeEdify();
   };
@@ -459,7 +465,7 @@
   };
 
   /* ───────────────────────── Édification · Podcast · Images ───────────────────────── */
-  const TABS_M = ["videos", "podcast", "gallery"];
+  const TABS_M = ["videos", "podcast", "songs", "gallery"];
   V.media = (q) => {
     const p = new URLSearchParams(q || "");
     const tab = TABS_M.includes(p.get("tab")) ? p.get("tab") : "videos";
@@ -467,9 +473,10 @@
     return `
     <div class="page wide">
       <div><h1 class="page-title">${esc(t("media_title"))}</h1><p class="page-sub">${esc(t("media_sub"))}</p></div>
-      <div class="tabs" role="tablist"><span class="ind" style="width:calc((100% - 8px) / 3);transform:translateX(${i * 100}%)"></span>
+      <div class="tabs" role="tablist"><span class="ind" style="width:calc((100% - 8px) / 4);transform:translateX(${i * 100}%)"></span>
         <button class="${tab === "videos" ? "on" : ""}" data-tab="videos">${icon("media", "sm")} ${esc(t("edify_tab"))}</button>
         <button class="${tab === "podcast" ? "on" : ""}" data-tab="podcast">${icon("mic", "sm")} ${esc(t("podcast_tab"))}</button>
+        <button class="${tab === "songs" ? "on" : ""}" data-tab="songs">${icon("music", "sm")} ${esc(t("songs_tab"))}</button>
         <button class="${tab === "gallery" ? "on" : ""}" data-tab="gallery">${icon("image", "sm")} ${esc(t("gallery_tab"))}</button>
       </div>
       <div id="media-body" class="enter">${mediaBody(tab, p.get("c") || "")}</div>
@@ -479,6 +486,7 @@
     if (Auth.locked) return lockCard();
     if (tab === "podcast") return podcastBody(cat);
     if (tab === "gallery") return galleryBody();
+    if (tab === "songs") return songsBody();
     const all = Feed.videos();
     const cats = ["teaching", "declaration", "prayer", "worship"];
     const list = all.filter(v => !cat || v.cat === cat);
@@ -496,7 +504,7 @@
   }
   const POD = [["journey", "m11", "users"], ["testimony", "m3", "heart"], ["growth", "m2", "sparkle"], ["leadership", "m4", "flame"]];
   function podcastBody(cat) {
-    const pool = [...(C().podcast || []), ...Feed.videos(null, null).filter(v => ["testimony", "journey", "growth", "leadership"].includes(v.cat))];
+    const pool = [...(C().podcast || []), ...Cloud.items("podcast"), ...Feed.videos(null, null).filter(v => ["testimony", "journey", "growth", "leadership"].includes(v.cat))];
     const eps = pool.filter(x => !cat || x.cat === cat).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     const count = k => pool.filter(x => x.cat === k).length;
     return `
@@ -505,14 +513,37 @@
       <div class="section" style="margin-top:1.25rem"><div class="pod-cats">${POD.map(([k, g, ic]) => `<button class="pod-cat ${g}${cat === k ? " on" : ""}" data-go="#/media?tab=podcast${cat === k ? "" : "&c=" + k}">${icon(ic, "sm")}<span><b>${esc(t("mcats")[k])}</b><br><span>${count(k) ? count(k) + (L() === "en" ? " episodes" : " épisodes") : esc(t("pod_cat_soon"))}</span></span></button>`).join("")}</div></div>
       <div class="section"><div class="section-head"><h2>${esc(cat ? t("mcats")[cat] : (L() === "en" ? "Episodes" : "Épisodes"))}</h2></div>
         ${eps.length ? eps.map(x => `<button class="ep" data-act="play-video" data-yt="${esc(x.yt || "")}" data-a="${esc(x.audio || "")}" data-t="${esc(x.title)}" data-s="${esc(x.speaker || "")}" data-d="${esc(x.date || "")}">
-          <span class="cv">${x.yt ? `<img loading="lazy" src="${thumb(x.yt)}" alt="">` : icon("headphones")}</span>
+          <span class="cv">${x.yt ? `<img loading="lazy" src="${thumb(x.yt)}" alt="">` : x.image ? `<img loading="lazy" src="${esc(x.image)}" alt="">` : icon("headphones")}</span>
           <span class="t"><b>${esc(x.title)}</b><span>${esc(x.speaker || "")}${x.duration ? " · " + esc(x.duration) : ""}</span></span><span class="pl">${icon("play", "xs")}</span></button>`).join("")
           : `<div class="empty"><div class="badge-ico terra">${icon("mic", "lg")}</div><b>${esc(t("pod_soon"))}</b></div>`}
       </div>
       ${(C().books || []).length ? `<div class="section"><div class="section-head"><h2>${esc(t("pod_books"))}</h2></div>
         ${C().books.map(bk => `<${bk.link ? `a href="${esc(bk.link)}" target="_blank" rel="noopener"` : "div"} class="card bookpod"><span class="cover">${esc(bk.author.replace(/^Pasteur\s+/, ""))}</span><span class="t"><b>${esc(tr(bk.title))}</b><span>${esc(tr(bk.desc))}</span></span></${bk.link ? "a" : "div"}>`).join("")}</div>` : ""}`;
   }
-  function allAlbums() { return [...(C().albums || []), ...(Feed.get().albums || [])].sort((a, b) => (b.date || "").localeCompare(a.date || "")); }
+  /* Chants des frères et sœurs (ajoutés depuis le tableau de bord) */
+  function songsBody() {
+    const songs = Cloud.items("song");
+    return `<div class="section" style="margin-top:1.25rem"><div class="section-head"><h2>${esc(t("songs_title"))}</h2></div>
+      <p class="small muted" style="margin:-8px 0 14px">${esc(t("songs_sub"))}</p>
+      ${songs.length ? `<div class="songs">${songs.map(s => `<button class="song" data-act="play-video" data-a="${esc(s.audio || "")}" data-t="${esc(s.title)}" data-s="${esc(s.artist || "")}" data-d="${esc(s.date || "")}" data-lyr="${esc(s.id)}">
+        <span class="cv">${s.image ? `<img loading="lazy" src="${esc(s.image)}" alt="">` : icon("music")}</span>
+        <span class="t"><b>${esc(s.title)}</b><span>${esc(s.artist || "")}${s.duration ? " · " + esc(s.duration) : ""}</span></span><span class="pl">${icon("play", "xs")}</span></button>`).join("")}</div>`
+        : `<div class="empty"><div class="badge-ico gold">${icon("music", "lg")}</div><b>${esc(t("songs_soon"))}</b><p>${esc(t("songs_soon_sub"))}</p></div>`}</div>`;
+  }
+  /* Annonces et événements (tableau de bord) */
+  function homeAnnounces() {
+    const list = Cloud.announces().slice(0, 4);
+    if (!list.length) return "";
+    return `<section class="section"><div class="section-head"><h2>${esc(t("announces"))}</h2></div>
+      <div class="ann">${list.map(a => {
+        const d = a.eventDate ? new Date(a.eventDate + "T12:00") : null;
+        return `<button class="an" data-act="open-announce" data-id="${esc(a.id)}">
+          ${a.image ? `<img loading="lazy" src="${esc(a.image)}" alt="">` : d ? `<span class="dt"><b>${d.getDate()}</b>${esc(d.toLocaleDateString(L() === "en" ? "en-GB" : "fr-FR", { month: "short" }))}</span>` : `<span class="dt ic">${icon("megaphone", "sm")}</span>`}
+          <span class="t">${a.pinned ? `<small>${esc(t("pinned"))}</small>` : d ? `<small>${esc(fmtDate(d, { weekday: "long", day: "numeric", month: "long" }))}${a.eventTime ? " · " + esc(a.eventTime.replace(":", "h")) : ""}</small>` : ""}<b>${esc(a.title)}</b>${a.place ? `<span>${esc(a.place)}</span>` : a.body ? `<span>${esc(a.body.slice(0, 70))}</span>` : ""}</span>${icon("right", "xs chev")}</button>`;
+      }).join("")}</div></section>`;
+  }
+  window.homeAnnounces = homeAnnounces;
+  function allAlbums() { return [...Cloud.items("album"), ...(C().albums || []), ...(Feed.get().albums || [])].sort((a, b) => (b.date || "").localeCompare(a.date || "")); }
   window.allAlbums = allAlbums;
   function galleryBody() {
     const al = allAlbums();
@@ -527,9 +558,9 @@
   window.mediaBody = mediaBody;
   V.media.mount = async (q) => {
     const p = new URLSearchParams(q || "");
-    const before = Feed.get().updated;
-    await Feed.load();
-    if (Feed.get().updated !== before) { const b = $("#media-body"); if (b) b.innerHTML = mediaBody(TABS_M.includes(p.get("tab")) ? p.get("tab") : "videos", p.get("c") || ""); }
+    const before = Feed.get().updated + "|" + Cloud.all().length + (Cloud.all()[0] || {}).id;
+    await Promise.all([Feed.load(), Cloud.load()]);
+    if (Feed.get().updated + "|" + Cloud.all().length + (Cloud.all()[0] || {}).id !== before) { const b = $("#media-body"); if (b) b.innerHTML = mediaBody(TABS_M.includes(p.get("tab")) ? p.get("tab") : "videos", p.get("c") || ""); }
   };
 
   function socialsHtml() {
@@ -623,16 +654,28 @@
       </div>
 
       <div class="card account" style="margin-top:12px">
-        ${u ? `<b>${esc(t("account"))}</b><p>${esc(t("signed_as"))} · ${esc(u.email || u.phone)}</p><button class="gbtn" data-act="logout">${icon("logout", "sm")} ${esc(t("logout"))}</button>`
+        ${u ? `<b>${esc(t("account"))}</b><p>${esc(t("signed_as"))} · ${esc(u.email || u.phone)}<br><span class="small muted">${esc(t("synced"))}</span></p>
+            <form data-form="account" class="acc-form">
+              <label class="field"><span>${esc(t("name"))}</span><input class="input" name="name" value="${esc(S.name)}" autocomplete="name"></label>
+              <input type="hidden" name="email" value="${esc(u.email || S.email || "")}">
+              <label class="field"><span>${esc(t("phone"))}</span><input class="input" type="tel" name="phone" value="${esc(S.phone || u.phone || "")}" autocomplete="tel" placeholder="+243 …"></label>
+              <button class="btn block sm" style="margin-top:12px">${esc(t("save_account"))}</button></form>
+            <button class="gbtn" data-act="logout">${icon("logout", "sm")} ${esc(t("logout"))}</button>`
+          : Auth.enabled ? `<b>${esc(t("join_title"))}</b><p>${esc(t("join_sub"))}</p>
+            <button class="gbtn" data-act="login-google">${icon("google", "sm")} ${esc(t("login_google"))}</button>
+            <button class="gbtn" data-act="login-email">${icon("mail", "sm")} ${esc(t("login_email"))}</button>
+            <button class="gbtn" data-act="login-phone">${icon("phone", "sm")} ${esc(t("login_phone"))}</button>
+            <p class="small muted" style="margin-top:10px">${esc(t("privacy_note"))}</p>`
           : `<b>${esc(t("account_title"))}</b><p>${esc(t("account_sub"))}</p>
           <form data-form="account" class="acc-form">
             <label class="field"><span>${esc(t("name"))}</span><input class="input" name="name" value="${esc(S.name)}" autocomplete="name"></label>
             <label class="field"><span>${esc(t("email"))}</span><input class="input" type="email" name="email" value="${esc(S.email || "")}" autocomplete="email" inputmode="email" placeholder="nom@gmail.com"></label>
             <label class="field"><span>${esc(t("phone"))}</span><input class="input" type="tel" name="phone" value="${esc(S.phone || "")}" autocomplete="tel" placeholder="+243 …"></label>
             <button class="btn block sm" style="margin-top:12px">${esc(t("save_account"))}</button>
-          </form>
-          ${Auth.enabled ? `<button class="gbtn" data-act="login-google">${icon("google", "sm")} ${esc(t("login_google"))}</button><button class="gbtn" data-act="login-phone">${icon("phone", "sm")} ${esc(t("login_phone"))}</button>` : ""}`}
+          </form>`}
       </div>
+      ${S.role && u ? `<a class="card admin-link" href="admin/" target="_blank" rel="noopener"><span class="badge-ico gold">${icon("shield", "sm")}</span><span class="t"><b>${esc(t("dashboard"))}</b><span>${esc(S.role === "super" ? t("role_super") : t("role_editor"))}</span></span>${icon("external", "sm chev")}</a>` : ""}
+      ${Cloud.pushSupported() ? `<div class="set-group"><span class="eyebrow">${esc(t("notifs"))}</span><div class="list"><div class="row"><span class="badge-ico">${icon("bell", "sm")}</span><div class="t"><b>${esc(t("notifs_church"))}</b><span>${esc(Cloud.pushState() === "denied" ? t("push_denied") : t("notifs_sub"))}</span></div><label class="toggle"><input type="checkbox" data-act="push-on" ${Cloud.pushState() === "on" ? "checked" : ""}><i></i></label></div></div></div>` : ""}
 
       <div class="set-group"><span class="eyebrow">${esc(t("reading_settings"))}</span>
         <div class="list">

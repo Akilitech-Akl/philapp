@@ -1,0 +1,114 @@
+/* ══════════ Philapp — contenus du tableau de bord, inscrits, notifications (Firebase) ══════════
+   Lecture des contenus publiés : API REST Firestore (pas de SDK, rapide, mis en cache).
+   Inscription : fiche users/{uid} créée à la connexion, sauvegarde des notes en ligne.
+   Notifications : jeton Web Push enregistré dans tokens/{jeton}.
+   Tout est inactif tant que PHILAPP_CONFIG.firebase vaut null. */
+(function () {
+  const CFG = self.PHILAPP_CONFIG || {};
+  const FB = CFG.firebase;
+  const CKEY = "philapp:cloud";
+  let cache = null;
+  try { cache = JSON.parse(localStorage.getItem(CKEY) || "null"); } catch (e) {}
+
+  const dec = v => v == null ? null
+    : "stringValue" in v ? v.stringValue : "integerValue" in v ? +v.integerValue : "doubleValue" in v ? v.doubleValue
+    : "booleanValue" in v ? v.booleanValue : "timestampValue" in v ? v.timestampValue : "nullValue" in v ? null
+    : "arrayValue" in v ? (v.arrayValue.values || []).map(dec)
+    : "mapValue" in v ? decMap(v.mapValue.fields || {}) : null;
+  const decMap = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, dec(v)]));
+  const base = () => `https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents`;
+
+  window.Cloud = {
+    enabled: !!FB,
+    all() { return (cache && cache.items) || []; },
+    items(type) { return this.all().filter(x => x.type === type).sort((a, b) => (b.date || "").localeCompare(a.date || "")); },
+    /* Annonces : d'abord les événements à venir (le plus proche en premier), puis les plus récentes */
+    announces() {
+      const now = new Date().toISOString().slice(0, 16);
+      const all = this.items("announce").filter(a => !a.until || a.until >= now.slice(0, 10));
+      const up = all.filter(a => a.eventDate && a.eventDate >= now.slice(0, 10)).sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+      const pin = all.filter(a => a.pinned);
+      return [...pin, ...up.filter(a => !a.pinned), ...all.filter(a => !a.pinned && !up.includes(a))];
+    },
+    async load(force) {
+      if (!FB) return this.all();
+      if (!force && cache && Date.now() - (cache.at || 0) < 5 * 60 * 1000) return this.all();
+      try {
+        const r = await fetch(`${base()}:runQuery?key=${FB.apiKey}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "content" }], where: { fieldFilter: { field: { fieldPath: "published" }, op: "EQUAL", value: { booleanValue: true } } }, limit: 400 } })
+        });
+        if (!r.ok) throw 0;
+        const rows = await r.json();
+        const items = rows.filter(x => x.document).map(x => ({ id: x.document.name.split("/").pop(), ...decMap(x.document.fields || {}) }));
+        cache = { at: Date.now(), items };
+        try { localStorage.setItem(CKEY, JSON.stringify(cache)); } catch (e) {}
+      } catch (e) {}
+      return this.all();
+    },
+
+    /* ---------- Compte : fiche inscrit + sauvegarde des notes ---------- */
+    db: null,
+    async onLogin(u) {
+      if (!FB || !u) return;
+      try {
+        if (!window.firebase || !firebase.firestore) await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-firestore-compat.js`);
+        const db = this.db = firebase.firestore();
+        const ref = db.doc("users/" + u.uid);
+        const snap = await ref.get();
+        const now = firebase.firestore.FieldValue.serverTimestamp();
+        const prof = { name: S.name || u.displayName || "", email: u.email || S.email || "", phone: u.phoneNumber || S.phone || "", assembly: S.assembly || "", lang: S.lang, photo: u.photoURL || "", lastSeen: now };
+        if (!snap.exists) prof.createdAt = now;
+        await ref.set(prof, { merge: true });
+        /* Restaure les notes d'un ancien téléphone */
+        const remote = snap.exists && snap.data().state ? JSON.parse(snap.data().state) : null;
+        if (remote) mergeState(remote);
+        try { const r = await db.doc("roles/" + u.uid).get(); S.role = r.exists ? r.data().role : ""; } catch (e) { S.role = ""; }
+        save(); lastSync = stateJSON();
+        if (window.rerender) rerender();
+      } catch (e) { console.warn("Cloud.onLogin", e); }
+    },
+    async syncNow() {
+      if (!this.db || !S.user) return;
+      const js = stateJSON();
+      if (js === lastSync) return;
+      try {
+        await this.db.doc("users/" + S.user.uid).set({ state: js, name: S.name || "", email: S.user.email || S.email || "", phone: S.user.phone || S.phone || "", assembly: S.assembly || "", lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        lastSync = js;
+      } catch (e) {}
+    },
+
+    /* ---------- Notifications ---------- */
+    pushSupported() { return !!(FB && CFG.vapidKey && "Notification" in window && "serviceWorker" in navigator && "PushManager" in window); },
+    pushState() { return !this.pushSupported() ? "off" : Notification.permission === "granted" && S.pushToken ? "on" : Notification.permission === "denied" ? "denied" : "ask"; },
+    async enablePush() {
+      if (!this.pushSupported()) { toast(S.lang === "en" ? "Notifications are not available on this device." : "Les notifications ne sont pas disponibles sur cet appareil."); return false; }
+      const p = await Notification.requestPermission();
+      if (p !== "granted") return false;
+      await Auth.init();
+      if (!firebase.messaging) await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-messaging-compat.js`);
+      const reg = await navigator.serviceWorker.ready;
+      const tok = await firebase.messaging().getToken({ vapidKey: CFG.vapidKey, serviceWorkerRegistration: reg });
+      if (!tok) return false;
+      await fetch(`${base()}/tokens/${encodeURIComponent(tok)}?key=${FB.apiKey}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: { lang: { stringValue: S.lang }, uid: { stringValue: S.user ? S.user.uid : "" }, createdAt: { timestampValue: new Date().toISOString() }, ua: { stringValue: navigator.userAgent.slice(0, 120) } } })
+      });
+      S.pushToken = tok; save();
+      return true;
+    }
+  };
+
+  const FBV = "10.12.2";
+  const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  const stateJSON = () => JSON.stringify({ notes: S.notes, done: S.done, fav: S.fav, hl: S.hl, plan: S.plan, version: S.version });
+  let lastSync = "";
+  function mergeState(r) {
+    if (Array.isArray(r.notes)) { const ids = new Set(S.notes.map(n => n.id)); r.notes.forEach(n => { if (!ids.has(n.id)) S.notes.push(n); }); }
+    ["done", "fav", "hl"].forEach(k => { if (r[k] && typeof r[k] === "object") S[k] = Object.assign({}, r[k], S[k] || {}); });
+  }
+  if (FB) {
+    setInterval(() => Cloud.syncNow(), 30000);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) Cloud.syncNow(); });
+  }
+})();

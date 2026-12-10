@@ -252,3 +252,25 @@ Object.assign(I18N.en, {
 });
 I18N.fr.mcats = Object.assign({}, I18N.fr.mcats, { declaration: "Déclarations" });
 I18N.en.mcats = Object.assign({}, I18N.en.mcats, { declaration: "Declarations" });
+
+/* v4 : comptes, tableau de bord, chants, annonces, notifications */
+Object.assign(I18N.fr, {
+  songs_tab: "Chants", songs_title: "Chants de la famille", songs_sub: "Les chants des frères et sœurs de l'église.", songs_soon: "Les premiers chants arrivent bientôt", songs_soon_sub: "Ils seront ajoutés par l'équipe de l'église.",
+  announces: "Annonces et événements", pinned: "À la une", open_link: "Ouvrir le lien", add_cal: "Ajouter à l'agenda", lyrics: "Paroles",
+  login_email: "Continuer avec un e-mail", login_email_sub: "Première fois ? Choisissez un mot de passe : votre compte est créé automatiquement.", password: "Mot de passe", login_go: "Continuer",
+  pw_forgot: "Mot de passe oublié", pw_short: "Saisissez votre e-mail et un mot de passe d'au moins 6 caractères.", pw_wrong: "Mot de passe incorrect.", pw_sent: "Un e-mail pour changer le mot de passe a été envoyé.", welcome: "Bienvenue dans la famille Philapp !",
+  join_title: "Créer mon compte", join_sub: "Rejoignez la famille de CMP Lubumbashi : vos notes et votre progression sont sauvegardées et vous les retrouvez sur tous vos appareils.", join_short: "Sauvegardez vos notes et votre progression",
+  privacy_note: "Vos coordonnées servent uniquement à l'église. Elles ne sont jamais partagées.", synced: "Notes et progression sauvegardées en ligne",
+  dashboard: "Tableau de bord", role_super: "Super administrateur", role_editor: "Éditeur",
+  notifs: "Notifications", notifs_church: "Nouvelles de l'église", notifs_sub: "Événements, nouveaux chants et annonces", push_on_ok: "Notifications activées", push_denied: "Notifications bloquées dans les réglages du téléphone"
+});
+Object.assign(I18N.en, {
+  songs_tab: "Songs", songs_title: "Songs from the family", songs_sub: "Songs by brothers and sisters of the church.", songs_soon: "The first songs are coming soon", songs_soon_sub: "They will be added by the church team.",
+  announces: "News and events", pinned: "Featured", open_link: "Open link", add_cal: "Add to calendar", lyrics: "Lyrics",
+  login_email: "Continue with email", login_email_sub: "First time? Choose a password: your account is created automatically.", password: "Password", login_go: "Continue",
+  pw_forgot: "Forgot password", pw_short: "Enter your email and a password of at least 6 characters.", pw_wrong: "Wrong password.", pw_sent: "A password reset email has been sent.", welcome: "Welcome to the Philapp family!",
+  join_title: "Create my account", join_sub: "Join the CMP Lubumbashi family: your notes and progress are saved and available on all your devices.", join_short: "Save your notes and progress",
+  privacy_note: "Your details are only used by the church. They are never shared.", synced: "Notes and progress saved online",
+  dashboard: "Dashboard", role_super: "Super administrator", role_editor: "Editor",
+  notifs: "Notifications", notifs_church: "Church news", notifs_sub: "Events, new songs and announcements", push_on_ok: "Notifications enabled", push_denied: "Notifications are blocked in the phone settings"
+});

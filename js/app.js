@@ -65,8 +65,12 @@
         onScroll();
       };
       const samePage = path === lastPath;
-      if (document.startViewTransition && !samePage && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(paint);
-      else paint();
+      /* Transition animée seulement si la page est visible ; repli si le navigateur l'annule */
+      let painted = false; const once = () => { if (!painted) { painted = true; paint(); } };
+      if (document.startViewTransition && !samePage && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        try { const vt = document.startViewTransition(once); vt.ready.catch(() => {}); vt.finished.catch(() => {}); vt.updateCallbackDone.catch(() => once()); } catch (e) { once(); }
+        setTimeout(once, 400);
+      } else once();
       return;
     }
     app.innerHTML = shell(null, VIEWS.notfound());
@@ -213,13 +217,14 @@
     if (x.audio) {
       if (!audio) audio = new Audio();
       audio.src = x.audio; audio.play().catch(() => {});
-      sheet(`<div style="display:flex;gap:14px;align-items:center"><span class="badge-ico terra" style="width:64px;height:64px;border-radius:18px">${icon("headphones", "lg")}</span>
+      const cl = x.lyr && window.Cloud ? Cloud.all().find(c => c.id === x.lyr) : null;
+      sheet(`<div style="display:flex;gap:14px;align-items:center">${cl && cl.image ? `<img src="${esc(cl.image)}" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover">` : `<span class="badge-ico terra" style="width:64px;height:64px;border-radius:18px">${icon(x.lyr ? "music" : "headphones", "lg")}</span>`}
         <div style="flex:1;min-width:0"><h3>${esc(x.title)}</h3><p class="small muted">${esc(x.speaker || "")}</p></div></div>
         <div class="progress" style="margin:18px 0 8px"><i id="au-seek" style="width:0"></i></div>
         <div style="display:flex;justify-content:center;gap:16px;margin-top:10px">
           <button class="iconbtn" data-act="au-back">${icon("back15")}</button>
           <button class="btn gold" style="width:64px;height:64px;border-radius:50%;padding:0" data-act="au-toggle" id="au-tg">${icon("pause", "lg")}</button>
-          <button class="iconbtn" data-act="au-fwd">${icon("fwd15")}</button></div>`, { onClose: () => audio.pause() });
+          <button class="iconbtn" data-act="au-fwd">${icon("fwd15")}</button></div>${cl && cl.lyrics ? `<div class="lyrics"><div class="eyebrow">${esc(t("lyrics"))}</div><p>${esc(cl.lyrics)}</p></div>` : ""}`, { onClose: () => audio.pause() });
       audio.ontimeupdate = () => { const i = document.getElementById("au-seek"); if (i && audio.duration) i.style.width = (audio.currentTime / audio.duration * 100) + "%"; };
       audio.onplay = audio.onpause = () => { const b = document.getElementById("au-tg"); if (b) b.innerHTML = icon(audio.paused ? "play" : "pause", "lg"); };
     }
@@ -255,6 +260,45 @@
     $("#ph-ok", box).onclick = async () => { try { await Auth.phoneVerify($("#ph-c", box).value.trim()); closeSheet(); } catch (e) { toast(e.message || "Code invalide"); } };
   }
 
+
+  /* Connexion par e-mail (création du compte au premier passage) */
+  function loginEmail() {
+    const box = sheet(`<h3>${esc(t("login_email"))}</h3><p class="small muted" style="margin-top:4px">${esc(t("login_email_sub"))}</p>
+      <label class="field"><span>${esc(t("name"))}</span><input class="input" id="em-name" autocomplete="name" value="${esc(S.name || "")}"></label>
+      <label class="field"><span>${esc(t("email"))}</span><input class="input" id="em-mail" type="email" inputmode="email" autocomplete="email" value="${esc(S.email || "")}"></label>
+      <label class="field"><span>${esc(t("password"))}</span><input class="input" id="em-pw" type="password" autocomplete="current-password" minlength="6"></label>
+      <button class="btn block" style="margin-top:14px" id="em-go">${esc(t("login_go"))}</button>
+      <button class="btn ghost block sm" style="margin-top:8px" id="em-reset">${esc(t("pw_forgot"))}</button>`);
+    $("#em-go", box).onclick = async () => {
+      const e = $("#em-mail", box).value.trim(), p = $("#em-pw", box).value, n = $("#em-name", box).value.trim();
+      if (!e || p.length < 6) return toast(t("pw_short"));
+      try { await Auth.emailLogin(e, p, n || e.split("@")[0]); if (n) S.name = n; S.email = e; save(); closeSheet(); toast(t("welcome")); }
+      catch (er) { toast(/wrong-password|invalid-credential/.test(er.code || "") ? t("pw_wrong") : (er.message || "Erreur")); }
+    };
+    $("#em-reset", box).onclick = async () => { const e = $("#em-mail", box).value.trim(); if (!e) return toast(t("email")); try { await Auth.resetPw(e); toast(t("pw_sent")); } catch (er) { toast(er.message); } };
+  }
+
+  /* Détail d'une annonce */
+  function openAnnounce(id) {
+    const a = Cloud.all().find(x => x.id === id); if (!a) return;
+    const d = a.eventDate ? new Date(a.eventDate + "T" + (a.eventTime || "12:00")) : null;
+    const box = sheet(`${a.image ? `<img src="${esc(a.image)}" alt="" style="width:100%;border-radius:14px;margin-bottom:14px;max-height:52vh;object-fit:cover">` : ""}
+      <div class="eyebrow" style="color:var(--gold-ink)">${esc(t("announces"))}</div>
+      <h3 style="margin-top:4px">${esc(a.title)}</h3>
+      ${d || a.place ? `<div class="ann-meta">${d ? `<span>${icon("calendar", "xs")} ${esc(fmtDate(d, { weekday: "long", day: "numeric", month: "long" }))}${a.eventTime ? " · " + esc(a.eventTime.replace(":", "h")) : ""}</span>` : ""}${a.place ? `<span>${icon("pin", "xs")} ${esc(a.place)}</span>` : ""}</div>` : ""}
+      ${a.body ? `<p style="margin-top:12px;white-space:pre-line;font-size:.88rem;line-height:1.6">${esc(a.body)}</p>` : ""}
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+        ${a.link ? `<a class="btn block" href="${esc(a.link)}" target="_blank" rel="noopener">${icon("external", "sm")} ${esc(t("open_link"))}</a>` : ""}
+        ${d ? `<button class="btn soft block" id="an-cal">${icon("calendar", "sm")} ${esc(t("add_cal"))}</button>` : ""}
+        <button class="btn ghost block" id="an-share">${icon("share", "sm")} ${esc(t("share"))}</button></div>`);
+    const sh = $("#an-share", box); if (sh) sh.onclick = () => shareText(`${a.title}${d ? "\n" + fmtDate(d, { weekday: "long", day: "numeric", month: "long" }) + (a.eventTime ? " · " + a.eventTime.replace(":", "h") : "") : ""}${a.place ? "\n" + a.place : ""}\n\n${a.body || ""}\n\nCMP Lubumbashi · Philapp`);
+    const cal = $("#an-cal", box); if (cal) cal.onclick = () => {
+      const p = n => String(n).padStart(2, "0"); const s = x => `${x.getFullYear()}${p(x.getMonth() + 1)}${p(x.getDate())}T${p(x.getHours())}${p(x.getMinutes())}00`;
+      const end = new Date(d.getTime() + 2 * 36e5);
+      const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Philapp//CMP Lubumbashi//FR", "BEGIN:VEVENT", `UID:${a.id}@philapp`, `DTSTAMP:${s(new Date())}`, a.eventTime ? `DTSTART:${s(d)}` : `DTSTART;VALUE=DATE:${a.eventDate.replace(/-/g, "")}`, a.eventTime ? `DTEND:${s(end)}` : "", `SUMMARY:${a.title}`, a.place ? `LOCATION:${a.place}` : "", `DESCRIPTION:${(a.body || "").replace(/\n/g, "\\n")}`, "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
+      const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob([ics.join("\r\n")], { type: "text/calendar" })); el.download = "cmp-evenement.ics"; el.click();
+    };
+  }
   /* ───────── Actions ───────── */
   const A = {
     back: () => history.length > 1 ? history.back() : (location.hash = "#/"),
@@ -330,7 +374,7 @@
       const msg = `${t("cenacle_title")} · ${box.dataset.label}\n\n${c}\n\n— ${S.name || ""} · Philapp`;
       if (/Android|iPhone/i.test(navigator.userAgent)) window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); else shareText(msg);
     },
-    "play-video": (el) => playMedia({ yt: el.dataset.yt, audio: el.dataset.a, title: el.dataset.t, speaker: el.dataset.s, date: el.dataset.d }),
+    "play-video": (el) => playMedia({ yt: el.dataset.yt, audio: el.dataset.a, title: el.dataset.t, speaker: el.dataset.s, date: el.dataset.d, lyr: el.dataset.lyr }),
     "open-album": (el) => openAlbum(allAlbums()[+el.dataset.i]),
     "share-media": (el) => shareText(`${el.dataset.t}\n${el.dataset.u}`),
     "au-toggle": () => audio && (audio.paused ? audio.play() : audio.pause()),
@@ -338,6 +382,9 @@
     "au-fwd": () => audio && (audio.currentTime += 15),
     "login-google": () => Auth.google(),
     "login-phone": () => Auth.enabled ? loginPhone() : toast(t("login_off")),
+    "login-email": () => Auth.enabled ? loginEmail() : toast(t("login_off")),
+    "open-announce": (el) => openAnnounce(el.dataset.id),
+    "push-on": async (el) => { if (el.checked) { const ok = await Cloud.enablePush().catch(e => { toast(e.message || "Erreur"); return false; }); el.checked = !!ok; if (ok) toast(t("push_on_ok")); else if (Notification.permission === "denied") toast(t("push_denied")); } else { S.pushToken = ""; save(); } },
     logout: () => Auth.logout(),
     prayer: () => {
       sheet(`<h3>${esc(t("prayer_req"))}</h3><p class="small muted">${esc(t("prayer_ph"))}</p>
