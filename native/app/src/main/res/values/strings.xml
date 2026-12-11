@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName">Philapp · CMP Lubumbashi</string>
+    <string name="launcherName">Philapp</string>
+    <string name="launchUrl">https://akilitech-akl.github.io/philapp/?app=android4</string>
+    <string name="providerAuthority">cd.cmplubumbashi.philapp.fileprovider</string>
+    <string name="reveilTitle">Réveil Philapp</string>
+    <string name="shortcutReveil">Réveil</string>
+    <string name="shortcutReveilLong">Réglages du réveil</string>
+    <string name="assetStatements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://akilitech-akl.github.io\"}}]</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Philapp" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/brown</item>
+        <item name="android:colorPrimaryDark">@color/brown</item>
+        <item name="android:colorAccent">#B5762A</item>
+        <item name="android:statusBarColor">@color/brown</item>
+        <item name="android:windowBackground">@color/colorPrimary</item>
+    </style>
+    <style name="Theme.Philapp.Alarm" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/gold</item>
+        <item name="android:statusBarColor">@color/brown</item>
+        <item name="android:navigationBarColor">#140C08</item>
+        <item name="android:windowBackground">@color/brown</item>
+    </style>
+</resources>

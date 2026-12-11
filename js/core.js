@@ -202,6 +202,15 @@
       });
     } catch (e) {}
   }
+  /* Application Android 4.0 (réveil natif) : elle ouvre le site avec ?app=android4.
+     Le réveil du téléphone sonne alors même application fermée (voir native/). */
+  try { if (new URLSearchParams(location.search).get("app") === "android4") sessionStorage.setItem("philapp:native", "4"); } catch (e) {}
+  window.NATIVE_APP = sessionStorage.getItem("philapp:native") || (document.referrer.indexOf("android-app://cd.cmplubumbashi.philapp") === 0 ? "twa" : "");
+  window.nativeAlarmUrl = () => {
+    const a = S.alarm, vl = (versionById(S.version) || {}).lang;
+    const q = new URLSearchParams({ on: "1", t: a.time, days: a.days.join(","), lang: vl === "en" ? "en" : "fr", plan: S.plan === "en" ? "en" : "fr", name: S.name || "" });
+    return `intent://reveil?${q}#Intent;scheme=philapp;package=cd.cmplubumbashi.philapp;S.browser_fallback_url=${encodeURIComponent(location.origin + location.pathname + "android/")};end`;
+  };
   window.Alarm = {
     open: false,
     /* Réveil audio : une courte sonnerie, puis la lecture du jour commence
@@ -314,7 +323,7 @@
       });
     },
     check() {
-      const a = S.alarm; if (!a.on) return;
+      const a = S.alarm; if (!a.on || (NATIVE_APP === "4" && a.native)) return;
       const now = new Date();
       const ymd = now.toISOString().slice(0, 10);
       if (a.snoozeUntil && Date.now() >= a.snoozeUntil) { a.snoozeUntil = 0; save(); this.fire(); return; }
