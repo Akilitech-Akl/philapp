@@ -770,6 +770,9 @@
         <input type="time" value="${esc(a.time)}" data-act="alarm-time" style="font-family:var(--serif);font-weight:300;font-size:3.75rem;border:0;background:none;text-align:center;width:100%;color:#fff;outline:none;color-scheme:dark;margin-top:6px">
         <p class="small" style="opacity:.75">${esc(t("alarm_sub"))}</p>
       </section>
+      ${NATIVE_APP === "4"
+        ? `<button class="btn block" data-act="alarm-native" style="margin-top:12px">${icon("alarm", "sm")} ${esc(L() === "en" ? "Phone alarm: rings even when the app is closed" : "Réveil du téléphone : sonne même application fermée")}</button>`
+        : /Android/i.test(navigator.userAgent) ? `<a class="btn ghost block" href="android/" style="margin-top:12px">${icon("alarm", "sm")} ${esc(L() === "en" ? "Android app 4.0: the alarm rings even when the app is closed" : "Appli Android 4.0 : le réveil sonne même application fermée")}</a>` : ""}
       <div class="list" style="margin-top:12px">
         <div class="row"><div class="t"><b>${esc(t("alarm_on"))}</b></div><label class="toggle"><input type="checkbox" data-act="alarm-on" ${a.on ? "checked" : ""}><i></i></label></div>
         <div class="row" style="flex-direction:column;align-items:stretch"><b style="font-weight:650">${esc(t("alarm_days"))}</b>

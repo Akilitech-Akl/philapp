@@ -1,0 +1,53 @@
+plugins {
+    id "com.android.application"
+}
+
+// Signature : fournie par la CI (secrets GitHub) via des variables d'environnement.
+def ksFile = System.getenv("PHILAPP_KEYSTORE")
+def hasKey = ksFile != null && new File(ksFile).exists()
+
+android {
+    namespace "cd.cmplubumbashi.philapp"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "cd.cmplubumbashi.philapp"
+        minSdk 24
+        targetSdk 35
+        versionCode 4
+        versionName "4.0.0"
+    }
+
+    signingConfigs {
+        if (hasKey) {
+            release {
+                storeFile file(ksFile)
+                storePassword System.getenv("PHILAPP_KEYSTORE_PASSWORD")?.trim()
+                keyAlias System.getenv("PHILAPP_KEY_ALIAS") ?: "philapp"
+                keyPassword System.getenv("PHILAPP_KEY_PASSWORD")?.trim()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+    implementation "androidx.core:core:1.13.1"
+}

@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Livre ouvert -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,6.5C10.2,5.2 7.6,4.5 4,4.5C3.4,4.5 3,4.9 3,5.5L3,17.5C3,18.1 3.4,18.5 4,18.5C7.4,18.5 9.9,19.1 11.5,20.4L12,20.8L12.5,20.4C14.1,19.1 16.6,18.5 20,18.5C20.6,18.5 21,18.1 21,17.5L21,5.5C21,4.9 20.6,4.5 20,4.5C16.4,4.5 13.8,5.2 12,6.5ZM11,17.9C9.4,17 7.4,16.6 5,16.5L5,6.5C7.7,6.6 9.6,7.2 11,8.2L11,17.9ZM19,16.5C16.6,16.6 14.6,17 13,17.9L13,8.2C14.4,7.2 16.3,6.6 19,6.5L19,16.5Z" />
+</vector>

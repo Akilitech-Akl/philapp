@@ -443,6 +443,7 @@
     "alarm-day": (el) => { const d = +el.dataset.d; const a = S.alarm; a.days = a.days.includes(d) ? a.days.filter(x => x !== d) : [...a.days, d]; save(); el.classList.toggle("on"); },
     "alarm-test": () => Alarm.ring(true),
     "alarm-ics": () => Alarm.ics(),
+    "alarm-native": () => { S.alarm.on = true; S.alarm.native = true; save(); location.href = nativeAlarmUrl(); },
     "onb-plan": (el) => { S.plan = el.dataset.v; if (el.dataset.v === "en" && S.version === "FRLSG" && S.lang === "en") S.version = "KJV"; save(); route(); },
     "onb-profile": () => { const f = document.querySelector('[data-form="onb-profile"]'); S.name = f.name.value.trim(); S.email = f.email.value.trim(); S.phone = f.phone.value.trim(); S.assembly = f.assembly.value.trim() || S.assembly; save(); nav("#/onboarding?s=2"); },
     "onb-finish": async (el) => {
