@@ -130,3 +130,4 @@ tr:last-child td { border-bottom: 0; }
   .modal .card { max-height: 92vh; border-radius: 16px 16px 0 0; padding: 18px 16px; }
 }
 .item .t b .pill { display: inline-block; }
+.field .lnk { margin-top: 6px; font-size: 12px; padding: 7px 10px; }

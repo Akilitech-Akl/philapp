@@ -208,7 +208,7 @@
     <div class="drop" data-file="${name}" data-kind="${kind}"><div class="pv" style="${kind === "image" && cur ? `background-image:url('${esc(cur)}')` : ""}">${kind === "audio" ? "🎧" : cur ? "" : "🖼️"}</div>
       <div class="t">${cur ? (kind === "audio" ? `<audio controls preload="none" src="${esc(cur)}"></audio>` : "Image actuelle") : "Aucun fichier"}<div class="bar"><i></i></div></div>
       <label class="btn sm ghost">Choisir…<input type="file" accept="${kind}/*" hidden></label></div>
-    <input type="hidden" name="${name}" value="${esc(cur || "")}"></div>`;
+    <input class="in lnk" type="url" name="${name}" value="${esc(cur || "")}" placeholder="…ou collez un lien direct https://"></div>`;
 
   function formHTML(type, x) {
     const T = TYPES[type];
@@ -260,6 +260,7 @@
     const form = $("#modal-root form");
     form.addEventListener("change", async ev => {
       const inp = ev.target;
+      if (inp.classList.contains("lnk")) { const box = inp.previousElementSibling; if (box && box.dataset.kind === "image") $(".pv", box).style.backgroundImage = inp.value ? `url('${inp.value.replace(/'/g, "%27")}')` : ""; return; }
       if (inp.type !== "file" || !inp.files.length) return;
       if (inp.dataset.multi) return addPhotos([...inp.files], form);
       const box = inp.closest(".drop"); const kind = box.dataset.kind; const name = box.dataset.file;
@@ -277,7 +278,7 @@
           const a = $("audio", t); a.onloadedmetadata = () => { const d = Math.round(a.duration); const dur = form.querySelector('input[name="duration"]'); if (dur && d) dur.value = `${Math.floor(d / 60)} min${d % 60 ? " " + String(d % 60).padStart(2, "0") : ""}`; };
         }
         toast("Fichier envoyé");
-      } catch (e) { toast("Échec de l'envoi : " + (e.message || e)); }
+      } catch (e) { toast(/storage|bucket|unauthorized|billing|404/i.test(String(e.code || e.message)) ? "Envoi de fichiers indisponible (Storage non activé) : collez un lien direct à la place." : "Échec de l'envoi : " + (e.message || e)); }
       btn.disabled = false;
     });
     form.addEventListener("click", ev => { const r = ev.target.closest("[data-rm]"); if (r) { photos.splice(+r.dataset.rm, 1); drawThumbs(); } });
