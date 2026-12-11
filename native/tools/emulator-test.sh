@@ -10,12 +10,17 @@ FAIL=0
 ok()   { echo "✔ $*"; }
 ko()   { echo "✘ $*"; FAIL=1; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-tap_text() { # touche le bouton dont le texte contient $1
+tap_text() { # touche le bouton dont le texte commence par $1 (fait défiler si besoin)
+  local k
+  for k in 1 2 3 4; do find_tap "$1" && return 0; adb shell input swipe 160 500 160 120 300; sleep 1; done
+  echo "bouton « $1 » introuvable"; return 1
+}
+find_tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb shell cat /sdcard/ui.xml > "$OUT/ui.xml"
   local b
   b=$(tr '>' '\n' < "$OUT/ui.xml" | grep -F "text=\"$1" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
-  if [ -z "$b" ]; then echo "bouton « $1 » introuvable"; return 1; fi
+  [ -z "$b" ] && return 1
   set -- $b
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
@@ -63,6 +68,7 @@ adb shell dumpsys audio > "$OUT/audio.txt"
 grep -iE "usage=USAGE_ALARM|AUDIO_USAGE_ALARM" "$OUT/audio.txt" | head -5
 adb logcat -d -s PhilappReveil > "$OUT/reveil.log"
 cat "$OUT/reveil.log"
+if grep -q "Lecture : " "$OUT/reveil.log"; then ok "lecture audio du chapitre en cours (wordproaudio)"; else ko "la lecture audio n a pas démarré"; fi
 if grep -q "Sonnerie locale" "$OUT/reveil.log"; then echo "(la lecture en ligne n'a pas abouti : sonnerie locale utilisée)"; fi
 adb logcat -d | grep -iE "MediaPlayer|wordproaudio|NuPlayer" | tail -15
 

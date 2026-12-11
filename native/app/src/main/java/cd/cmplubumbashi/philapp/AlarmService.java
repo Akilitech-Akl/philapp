@@ -161,6 +161,7 @@ public class AlarmService extends Service {
             loading = false;
             errors = 0;
             mp.start();
+            AlarmStore.log(AlarmService.this, "Lecture : " + nowPlaying);
             update();
         });
         mp.setOnCompletionListener(x -> { if (player == mp) playAt(index + 1); });

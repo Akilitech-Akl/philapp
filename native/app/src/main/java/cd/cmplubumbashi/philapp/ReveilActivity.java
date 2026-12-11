@@ -407,7 +407,7 @@ public class ReveilActivity extends Activity {
         if (days == 0) return "Choisissez au moins un jour.";
         long at = AlarmStore.next(this, System.currentTimeMillis());
         if (at == 0) return "";
-        String d = DateFormat.format("EEEE d MMMM", at).toString();
+        String d = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.FRANCE).format(new java.util.Date(at));
         return "Prochain réveil : " + d + " à " + time();
     }
 

@@ -52,7 +52,7 @@ public class AlarmActivity extends Activity {
         lbl.setLetterSpacing(0.2f);
         root.addView(lbl);
 
-        clock = text("", 84, Color.WHITE, false);
+        clock = text("", getResources().getConfiguration().screenHeightDp < 700 ? 64 : 84, Color.WHITE, false);
         clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         root.addView(clock);
 
@@ -104,7 +104,10 @@ public class AlarmActivity extends Activity {
         lp2.topMargin = dp(6);
         root.addView(open, lp2);
 
-        setContentView(root);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setFillViewport(true);
+        sv.addView(root, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(sv);
     }
 
     @Override
