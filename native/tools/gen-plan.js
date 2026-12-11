@@ -3,7 +3,7 @@
 // reçoivent le chapitre du verset du jour (même logique que verseOfDay() dans js/core.js).
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.resolve(__dirname, "../..");
-const ctx = { window: {} };
+const ctx = {}; ctx.window = ctx;
 vm.createContext(ctx);
 for (const f of ["js/books.js", "js/plan.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx);
 const BOOKS = ctx.window.BOOKS, GUIDE = ctx.window.GUIDE;
