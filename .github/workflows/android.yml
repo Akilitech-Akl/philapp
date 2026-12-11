@@ -31,7 +31,9 @@ jobs:
           KS: ${{ secrets.PHILAPP_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KS" ]; then
-            printf "%s" "$KS" | tr -d "[:space:]" | base64 -d > "$RUNNER_TEMP/philapp.keystore"
+            CLEAN=$(printf "%s" "$KS" | tr -d "[:space:]")
+            echo "Longueur reçue : ${#CLEAN} (attendu 3640) ; caractères hors base64 : $(printf "%s" "$CLEAN" | tr -d "A-Za-z0-9+/=" | wc -c)"
+            printf "%s" "$CLEAN" | base64 -d > "$RUNNER_TEMP/philapp.keystore"
             echo "PHILAPP_KEYSTORE=$RUNNER_TEMP/philapp.keystore" >> "$GITHUB_ENV"
             echo "Clé de signature trouvée."
           else
