@@ -1,5 +1,5 @@
 /* Service worker Philapp : application disponible hors ligne. */
-const VERSION = "philapp-v9";
+const VERSION = "philapp-v10";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/app.css",
   "js/books.js", "js/plan.js", "js/church.js", "js/i18n.js", "js/icons.js", "js/bible.js", "js/core.js", "js/config.js", "js/extras.js", "js/cloud.js", "js/views.js", "js/app.js",

@@ -6,7 +6,7 @@
   const ROUTES = [
     [/^$|^today$/, "today", () => VIEWS.today(), () => VIEWS.today.mount()],
     [/^read\/(\d+)\/(\d+)$/, "today", m => VIEWS.read(m[1], m[2]), (m, q) => VIEWS.read.mount(m[1], m[2], q)],
-    [/^bible$/, "bible", () => { const l = S.last || { b: 43, c: 1 }; setTimeout(() => location.replace(`#/bible/${l.b}/${l.c}`)); return ""; }],
+    [/^bible$/, "bible", () => { const l = S.last || { b: 43, c: 1 }; setTimeout(() => nav(`#/bible/${l.b}/${l.c}`, { replace: 1 })); return ""; }],
     [/^bible\/(\d+)\/(\d+)$/, "bible", (m, q) => VIEWS.chapter(m[1], m[2], q), (m, q) => VIEWS.chapter.mount(m[1], m[2], q)],
     [/^search$/, "bible", (m, q) => VIEWS.search(q), (m, q) => VIEWS.search.mount(q)],
     [/^favorites$/, "bible", () => VIEWS.favorites(), () => VIEWS.favorites.mount()],
@@ -41,13 +41,42 @@
     </div>`;
   }
 
+  /* ───────── Historique « comme une vraie app » ─────────
+     L'historique ne contient jamais plus de 2 pages : l'Accueil, puis la page en cours.
+     Retour → Accueil ; retour depuis l'Accueil → on quitte l'application. */
+  const norm = h => { h = String(h || "").replace(/^#?\/?/, ""); return "#/" + h; };
+  const isHome = h => /^#\/?(\?.*)?$/.test(h || "#/");
+  const above = () => !!(history.state && history.state.ph);
+  function nav(h, opt) {
+    h = norm(h);
+    if (h === norm(location.hash)) return route();
+    if (isHome(h)) { if (above()) history.back(); else { history.replaceState(null, "", h); route(); } return; }
+    if (!above() && isHome(location.hash) && !(opt && opt.replace)) history.pushState({ ph: 1 }, "", h);
+    else history.replaceState(above() ? { ph: 1 } : null, "", h);
+    route();
+  }
+  window.nav = nav;
+  /* Liens internes (#/…) : passent par nav() */
+  document.addEventListener("click", ev => {
+    if (ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    const a = ev.target.closest("a[href^='#']");
+    if (!a || a.target === "_blank") return;
+    ev.preventDefault(); nav(a.getAttribute("href"));
+  }, true);
+  /* Ouverture directe sur une page intérieure (lien, notification) : on glisse l'Accueil dessous */
+  if (!isHome(location.hash) && !above() && !/^#\/?onboarding/.test(location.hash)) {
+    const target = location.hash;
+    history.replaceState(null, "", "#/");
+    history.pushState({ ph: 1 }, "", target);
+  }
+
   let lastPath = null;
   function route() {
     Speech.stop(); stopAudioBar();
     closeSheet(); closeSelbar(); document.getElementById("picker")?.remove();
     const raw = location.hash.replace(/^#\/?/, "");
     const [path, q] = raw.split("?");
-    if (!S.onboarded && path !== "onboarding") { location.replace("#/onboarding"); return; }
+    if (!S.onboarded && path !== "onboarding") { history.replaceState(null, "", "#/onboarding"); return route(); }
     for (const [re, tab, view, mount] of ROUTES) {
       const m = path.match(re);
       if (!m) continue;
@@ -301,7 +330,7 @@
   }
   /* ───────── Actions ───────── */
   const A = {
-    back: () => history.length > 1 ? history.back() : (location.hash = "#/"),
+    back: () => nav("#/"),
     "vod-listen": (el) => {
       const txt = $("#vod-text")?.dataset.text; if (!txt) return;
       if (Speech.on) { Speech.stop(); el.classList.remove("on"); return; }
@@ -355,7 +384,7 @@
     "nav-chapter": (el) => {
       const [, , b0, c0] = location.hash.match(/(bible)\/(\d+)\/(\d+)/) || []; let b = +b0, c = +c0 + (+el.dataset.dir);
       if (c < 1) { b--; c = BOOKS[b - 1][4]; } else if (c > BOOKS[b - 1][4]) { b++; c = 1; }
-      location.hash = `#/bible/${b}/${c}`;
+      nav(`#/bible/${b}/${c}`);
     },
     retry: () => route(),
     "sel-close": () => closeSelbar(),
@@ -366,8 +395,8 @@
     "sel-copy": () => { const { txt, ref } = selText(); copyText(`« ${txt} » — ${ref} (${versionById(S.version).short})`); closeSelbar(); },
     "sel-share": () => { const { txt, ref } = selText(); shareText(`« ${txt} »\n— ${ref} (${versionById(S.version).short})`); closeSelbar(); },
     "sel-img": () => { const { txt, ref } = selText(); closeSelbar(); Wallpaper(txt, `${ref} · ${versionById(S.version).short}`); },
-    "sel-note": () => { const { ref } = selText(); closeSelbar(); location.hash = `#/note/new?ref=${encodeURIComponent(ref)}`; },
-    "del-note": (el) => { if (!confirm(t("confirm_delete"))) return; S.notes = S.notes.filter(n => n.id !== el.dataset.id); save(); location.hash = "#/journal"; },
+    "sel-note": () => { const { ref } = selText(); closeSelbar(); nav(`#/note/new?ref=${encodeURIComponent(ref)}`); },
+    "del-note": (el) => { if (!confirm(t("confirm_delete"))) return; S.notes = S.notes.filter(n => n.id !== el.dataset.id); save(); nav("#/journal"); },
     "share-cenacle": () => {
       const box = $("#thoughts"); const c = $('[data-f="cenacle"]', box).value.trim() || $('[data-f="text"]', box).value.trim();
       if (!c) { $('[data-f="cenacle"]', box).focus(); return; }
@@ -415,10 +444,10 @@
     "alarm-test": () => Alarm.ring(true),
     "alarm-ics": () => Alarm.ics(),
     "onb-plan": (el) => { S.plan = el.dataset.v; if (el.dataset.v === "en" && S.version === "FRLSG" && S.lang === "en") S.version = "KJV"; save(); route(); },
-    "onb-profile": () => { const f = document.querySelector('[data-form="onb-profile"]'); S.name = f.name.value.trim(); S.email = f.email.value.trim(); S.phone = f.phone.value.trim(); S.assembly = f.assembly.value.trim() || S.assembly; save(); location.hash = "#/onboarding?s=2"; },
+    "onb-profile": () => { const f = document.querySelector('[data-form="onb-profile"]'); S.name = f.name.value.trim(); S.email = f.email.value.trim(); S.phone = f.phone.value.trim(); S.assembly = f.assembly.value.trim() || S.assembly; save(); nav("#/onboarding?s=2"); },
     "onb-finish": async (el) => {
       if (el.dataset.alarm) { S.alarm.on = true; if ("Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch (e) {} } }
-      S.onboarded = true; save(); location.hash = "#/";
+      S.onboarded = true; save(); nav("#/");
     }
   };
 
@@ -443,12 +472,12 @@
       const tabs = tb.parentElement; const btns = $$("[data-tab]", tabs); const i = btns.indexOf(tb);
       btns.forEach(x => x.classList.toggle("on", x === tb));
       $(".ind", tabs).style.transform = `translateX(${i * 100}%)`;
-      history.replaceState(null, "", "#/media?tab=" + tb.dataset.tab);
+      history.replaceState(history.state, "", "#/media?tab=" + tb.dataset.tab);
       const body = $("#media-body"); body.classList.remove("enter"); void body.offsetWidth; body.innerHTML = mediaBody(tb.dataset.tab, ""); body.classList.add("enter");
       return;
     }
     const go = ev.target.closest("[data-go]");
-    if (go) { closeSheet(); location.hash = go.dataset.go; return; }
+    if (go) { closeSheet(); nav(go.dataset.go); return; }
     const a = ev.target.closest("[data-act]");
     if (a && A[a.dataset.act] && !(a.tagName === "INPUT" || a.tagName === "SELECT")) { ev.preventDefault(); A[a.dataset.act](a, ev); }
     if (ev.target.closest("a[href^='#']")) closeSheet();
@@ -481,14 +510,14 @@
   document.addEventListener("submit", ev => {
     const f = ev.target; const k = f.dataset.form; if (!k) return;
     ev.preventDefault();
-    if (k === "search") { location.hash = "#/search?q=" + encodeURIComponent(f.q.value.trim()); }
+    if (k === "search") { nav("#/search?q=" + encodeURIComponent(f.q.value.trim())); }
     if (k === "account") { S.name = f.name.value.trim(); S.email = f.email.value.trim(); S.phone = f.phone.value.trim(); save(); toast(t("account_saved")); route(); }
     if (k === "profile") { S.name = f.name.value.trim(); S.assembly = f.assembly.value.trim(); save(); closeSheet(); route(); }
     if (k === "note") {
       const id = f.dataset.id; let n = id ? S.notes.find(x => x.id === id) : null;
       if (!n) { n = { id: "n" + Date.now(), created: Date.now() }; S.notes.unshift(n); }
       n.title = f.title.value.trim(); n.cat = f.cat.value; n.ref = f.ref.value.trim(); n.text = f.text.value; n.cenacle = f.cenacle.value; n.lampe = {}; n.updated = Date.now();
-      save(); location.hash = "#/journal";
+      save(); nav("#/journal");
     }
   });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape") { closeSheet(); closeSelbar(); document.getElementById("picker")?.remove(); document.querySelector(".lightbox")?.remove(); } });
@@ -515,7 +544,7 @@
   }
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").then(reg => { reg.update().catch(() => {}); }).catch(() => {});
-    navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.url) location.hash = e.data.url; });
+    navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.url) nav(e.data.url); });
     let reloaded = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded || !sessionStorage.getItem("philapp:splash")) return; reloaded = true; location.reload(); });
   }

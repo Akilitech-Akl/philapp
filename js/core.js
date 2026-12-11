@@ -309,7 +309,7 @@
         if (k === "prev") play(idx - 1);
         if (k === "next") play(idx + 1);
         if (k === "snooze") { S.alarm.snoozeUntil = Date.now() + 10 * 60 * 1000; save(); close("snooze"); toast(t("snoozed")); }
-        if (k === "start") { close("read"); location.hash = `#/read/${m + 1}/${d}`; }
+        if (k === "start") { close("read"); nav(`#/read/${m + 1}/${d}`); }
         if (k === "stop") close("stop");
       });
     },

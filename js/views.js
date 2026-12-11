@@ -268,7 +268,7 @@
     el.addEventListener("click", ev => {
       if (ev.target.closest('[data-pk="close"]')) { el.remove(); return; }
       const ch = ev.target.closest(".chapgrid button");
-      if (ch) { el.remove(); location.hash = `#/bible/${ch.dataset.b}/${ch.dataset.c}`; return; }
+      if (ch) { el.remove(); nav(`#/bible/${ch.dataset.b}/${ch.dataset.c}`); return; }
       const r = ev.target.closest(".bk-row"); if (r) open(+r.dataset.b);
     });
     $("#pk-q", el).addEventListener("input", ev => {
