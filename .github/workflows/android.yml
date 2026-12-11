@@ -3,7 +3,7 @@ name: Application Android (réveil natif)
 on:
   workflow_dispatch:
   push:
-    branches: [main, android-natif]
+    branches: [main]
     paths: ["native/**", ".github/workflows/android.yml"]
 
 concurrency:
