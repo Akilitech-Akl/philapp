@@ -29,10 +29,13 @@ jobs:
       - name: Clé de signature (secrets GitHub)
         env:
           KS: ${{ secrets.PHILAPP_KEYSTORE_BASE64 }}
+          P1: ${{ secrets.PHILAPP_KEYSTORE_PASSWORD }}
+          P2: ${{ secrets.PHILAPP_KEY_PASSWORD }}
         run: |
           if [ -n "$KS" ]; then
             CLEAN=$(printf "%s" "$KS" | tr -d "[:space:]")
             echo "Longueur reçue : ${#CLEAN} (attendu 3640) ; caractères hors base64 : $(printf "%s" "$CLEAN" | tr -d "A-Za-z0-9+/=" | wc -c)"
+            echo "Mots de passe : $(printf "%s" "$P1" | wc -c) et $(printf "%s" "$P2" | wc -c) caractères (bruts), espaces/retours : $(printf "%s%s" "$P1" "$P2" | tr -cd "[:space:]" | wc -c)"
             printf "%s" "$CLEAN" | base64 -d > "$RUNNER_TEMP/philapp.keystore"
             echo "PHILAPP_KEYSTORE=$RUNNER_TEMP/philapp.keystore" >> "$GITHUB_ENV"
             echo "Clé de signature trouvée."

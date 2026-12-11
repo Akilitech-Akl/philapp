@@ -22,9 +22,9 @@ android {
         if (hasKey) {
             release {
                 storeFile file(ksFile)
-                storePassword System.getenv("PHILAPP_KEYSTORE_PASSWORD")
+                storePassword System.getenv("PHILAPP_KEYSTORE_PASSWORD")?.trim()
                 keyAlias System.getenv("PHILAPP_KEY_ALIAS") ?: "philapp"
-                keyPassword System.getenv("PHILAPP_KEY_PASSWORD")
+                keyPassword System.getenv("PHILAPP_KEY_PASSWORD")?.trim()
             }
         }
     }
