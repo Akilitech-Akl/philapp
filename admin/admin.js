@@ -41,7 +41,14 @@
       },
       onAuth(cb) { auth.onAuthStateChanged(cb); },
       async google() { const p = new firebase.auth.GoogleAuthProvider(); try { await auth.signInWithPopup(p); } catch (e) { if (/popup/.test(e.code || "")) await auth.signInWithRedirect(p); else throw e; } },
-      email(e, p) { return auth.signInWithEmailAndPassword(e, p); },
+      async email(e, p) {
+        try { return await auth.signInWithEmailAndPassword(e, p); }
+        catch (er) {
+          if (!/user-not-found|invalid-credential|invalid-login/.test(er.code || "")) throw er;
+          try { return await auth.createUserWithEmailAndPassword(e, p); }
+          catch (c) { throw c.code === "auth/email-already-in-use" ? er : c; }
+        }
+      },
       reset(e) { return auth.sendPasswordResetEmail(e); },
       logout() { return auth.signOut(); },
       async role(uid) { try { const r = await db.doc("roles/" + uid).get(); return r.exists ? r.data().role : ""; } catch (e) { return ""; } },
@@ -406,7 +413,7 @@
   document.addEventListener("submit", async ev => {
     ev.preventDefault();
     const f = ev.target; const k = f.dataset.f;
-    if (k === "login") { try { await DB.email(f.e.value.trim(), f.p.value); } catch (e) { toast(/wrong-password|invalid/.test(e.code || "") ? "E-mail ou mot de passe incorrect." : e.message); } }
+    if (k === "login") { try { await DB.email(f.e.value.trim(), f.p.value); } catch (e) { toast(/wrong-password|invalid-credential|invalid-login/.test(e.code || "") ? "E-mail ou mot de passe incorrect." : /weak-password/.test(e.code || "") ? "Mot de passe trop court (6 caractères minimum)." : /invalid-email/.test(e.code || "") ? "Adresse e-mail invalide." : e.message); } }
     if (k === "item") saveForm(f);
     if (k === "notif") { await DB.queue({ title: f.title.value.trim(), body: f.body.value.trim(), url: f.url.value, image: "" }, me); toast("Notification programmée · envoi dans quelques minutes"); render(); }
     if (k === "addrole") {
