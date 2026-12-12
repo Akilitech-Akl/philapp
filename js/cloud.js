@@ -35,6 +35,7 @@
   let settings = null;
   try { settings = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch (e) {}
   applySettings(settings && settings.data);
+  if (FB) setTimeout(() => loadSettings().then(ch => { if (ch && /^#?\/?$/.test(location.hash)) window.dispatchEvent(new HashChangeEvent("hashchange")); }), 1500);
   async function loadSettings(force) {
     if (!FB) return false;
     if (!force && settings && Date.now() - (settings.at || 0) < 10 * 60 * 1000) return false;
