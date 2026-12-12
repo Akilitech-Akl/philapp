@@ -1,50 +1,75 @@
 rules_version = '2';
 // Règles de sécurité Philapp — à coller dans Firebase > Firestore Database > Règles
-// Rôles (collection roles/{uid}) : "super" = contrôle total · "editor" = contenus et notifications
+// Rôles (roles/{uid}) : "super" = tout · "editor" = contenus et notifications
+//   "secretary" = secrétariat des pasteurs (disponibilités, rendez-vous) · "cenacle" = responsable du Cénacle (questions, rencontres)
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
     function role() { return get(/databases/$(db)/documents/roles/$(request.auth.uid)).data.role; }
     function isSuper() { return signedIn() && role() == "super"; }
     function isEditor() { return signedIn() && role() in ["super", "editor"]; }
+    function isSecretary() { return signedIn() && role() in ["super", "secretary"]; }
+    function isCenacle() { return signedIn() && role() in ["super", "cenacle"]; }
+    function isStaff() { return signedIn() && role() in ["super", "editor", "secretary", "cenacle"]; }
+    // Membre déclaré du CMP (statut choisi à l'inscription)
+    function isMember() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data.status in ["cmp-lshi", "cmp-kin"]; }
+    function myEmail(d) { return request.auth.token.email != null && request.auth.token.email_verified == true && d.email == request.auth.token.email; }
     // Un champ texte facultatif, de longueur limitée
     function str(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
-    // Fiche d'un inscrit : seulement ces champs, tailles limitées (empêche de remplir la base)
+    // Fiche d'un inscrit : seulement ces champs, tailles limitées
     function validUser(d) {
-      return d.keys().hasOnly(["name", "email", "phone", "assembly", "lang", "photo", "lastSeen", "createdAt", "state"])
+      return d.keys().hasOnly(["name", "email", "phone", "assembly", "lang", "photo", "lastSeen", "createdAt", "state", "civ", "status", "church", "avatar"])
         && str(d, "name", 120) && str(d, "email", 200) && str(d, "phone", 40) && str(d, "assembly", 120)
-        && str(d, "lang", 8) && str(d, "photo", 1500) && str(d, "state", 700000);
+        && str(d, "lang", 8) && str(d, "photo", 1500) && str(d, "state", 700000)
+        && str(d, "civ", 10) && str(d, "status", 12) && str(d, "church", 120) && str(d, "avatar", 60000);
     }
 
-    // Équipe du tableau de bord : seul le super admin nomme ou retire
     match /roles/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isSuper());
       allow write: if isSuper();
     }
-    // Inscrits : chacun sa fiche ; le super admin voit tout le monde
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isSuper());
       allow create, update: if signedIn() && request.auth.uid == uid && validUser(request.resource.data);
       allow delete: if signedIn() && (request.auth.uid == uid || isSuper());
     }
-    // Contenus (annonces, podcasts, chants, albums) : publics une fois publiés
     match /content/{id} {
       allow read: if resource.data.published == true || isEditor();
       allow create, update: if isEditor() && request.resource.data.type in ["announce", "podcast", "song", "album"];
       allow delete: if isEditor();
     }
-    // File d'envoi des notifications (traitée par l'action GitHub « notify »)
+    // Notifications : générales (éditeurs) ou personnelles (secrétariat, Cénacle : toUid / toEmail obligatoire)
     match /outbox/{id} {
-      allow read: if isEditor();
-      allow create: if isEditor() && request.resource.data.sent == false;
+      allow read: if isStaff();
+      allow create: if request.resource.data.sent == false
+        && (isEditor() || ((isSecretary() || isCenacle()) && (("toUid" in request.resource.data && request.resource.data.toUid != "") || ("toEmail" in request.resource.data && request.resource.data.toEmail != ""))));
       allow update, delete: if isSuper();
     }
-    // Réglages de l'application (verset du jour, bandeau, réseaux) : lus par tous, modifiés par le super admin
+    // Réglages : app (super admin), pasteurs (secrétariat), utilisation (robot)
     match /config/{id} {
       allow read: if true;
-      allow write: if isSuper();
+      allow write: if isSuper() || (id == "pastors" && isSecretary());
     }
-    // Téléphones abonnés aux notifications
+    // Rendez-vous : confidentiels (la personne, le secrétariat ou le Cénacle, le super admin)
+    match /appointments/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || myEmail(resource.data)
+        || (resource.data.kind == "pastor" && isSecretary()) || (resource.data.kind == "cenacle" && isCenacle()));
+      allow create: if signedIn() && request.resource.data.kind in ["pastor", "cenacle"] && (
+        (request.resource.data.uid == request.auth.uid && request.resource.data.status == "pending" && isMember()
+          && str(request.resource.data, "subject", 200) && str(request.resource.data, "message", 1000))
+        || (request.resource.data.kind == "pastor" && isSecretary()) || (request.resource.data.kind == "cenacle" && isCenacle()));
+      allow update: if signedIn() && ((resource.data.kind == "pastor" && isSecretary()) || (resource.data.kind == "cenacle" && isCenacle())
+        || (resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"]) && request.resource.data.status == "cancelled"));
+      allow delete: if isSuper();
+    }
+    // Questions au Cénacle : privées, sauf celles publiées avec l'accord de la personne
+    match /questions/{id} {
+      allow read: if resource.data.public == true || (signedIn() && (resource.data.uid == request.auth.uid || isCenacle()));
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == "open" && request.resource.data.public == false
+        && request.resource.data.text is string && request.resource.data.text.size() <= 2000 && str(request.resource.data, "ref", 80);
+      allow update: if isCenacle() && (request.resource.data.public == false || resource.data.allowPublic == true);
+      allow delete: if isSuper() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
     match /tokens/{token} {
       allow create, update: if token.size() < 400
         && request.resource.data.keys().hasOnly(["lang", "uid", "createdAt", "ua"])

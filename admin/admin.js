@@ -161,12 +161,24 @@
   }
 
   /* ───────── Structure ───────── */
-  const NAV = [["home", "🏠", "Vue d'ensemble"], "Contenus", ...Object.entries(TYPES).map(([k, t]) => [k, t.icon, t.label]), ["notify", "🔔", "Notifications"], "Administration", ["users", "👥", "Inscrits", true], ["team", "🔑", "Équipe et accès", true], ["app", "⚙️", "Réglages de l'app", true]];
+  /* Menu selon le rôle : éditeur (contenus), secrétariat (pasteurs), Cénacle (questions), super (tout) */
+  const ED = ["super", "editor"], SEC = ["super", "secretary"], CEN = ["super", "cenacle"], SUP = ["super"];
+  const NAV = [["home", "🏠", "Vue d'ensemble", ED], "Contenus", ...Object.entries(TYPES).map(([k, t]) => [k, t.icon, t.label, ED]), ["notify", "🔔", "Notifications", ED],
+    "Pasteurs", ["rdv", "📅", "Rendez-vous", SEC], ["dispo", "🗓️", "Disponibilités et bios", SEC],
+    "Le Cénacle", ["questions", "📖", "Questions", CEN], ["cnrdv", "🤝", "Rencontres", CEN],
+    "Administration", ["users", "👥", "Inscrits", SUP], ["team", "🔑", "Équipe et accès", SUP], ["app", "⚙️", "Réglages de l'app", SUP]];
+  const allowed = v => NAV.some(n => Array.isArray(n) && n[0] === v && n[3].includes(me.role));
+  const navItems = () => {
+    const out = []; let sep = null;
+    for (const n of NAV) { if (!Array.isArray(n)) { sep = n; continue; } if (!n[3].includes(me.role)) continue; if (sep) { out.push(sep); sep = null; } out.push(n); }
+    return out;
+  };
+  const ROLE_LABEL = { super: "Super administrateur", editor: "Éditeur", secretary: "Secrétariat des pasteurs", cenacle: "Responsable du Cénacle" };
   function shell(inner) {
     $("#app").innerHTML = `<div class="shell">
       <aside class="side"><div class="brand">Philapp<small>Tableau de bord${DB.demo ? " · démo" : ""}</small></div>
-        <nav>${NAV.filter(n => typeof n === "string" ? isSuper() || n !== "Administration" : !n[3] || isSuper()).map(n => typeof n === "string" ? `<div class="sep">${n}</div>` : `<button class="${view === n[0] ? "on" : ""}" data-go="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("")}</nav>
-        <div class="me"><b>${esc(me.name)}</b><span>${isSuper() ? "Super administrateur" : "Éditeur"}</span><br><button data-a="logout">Se déconnecter</button> <a href="../" target="_blank" style="font-size:12px;margin-left:6px;color:#D4A24C">Voir l'app ↗</a></div>
+        <nav>${navItems().map(n => typeof n === "string" ? `<div class="sep">${n}</div>` : `<button class="${view === n[0] ? "on" : ""}" data-go="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("")}</nav>
+        <div class="me"><b>${esc(me.name)}</b><span>${ROLE_LABEL[me.role] || me.role}</span><br><button data-a="logout">Se déconnecter</button> <a href="../" target="_blank" style="font-size:12px;margin-left:6px;color:#D4A24C">Voir l'app ↗</a></div>
       </aside>
       <main class="main" id="main">${inner}</main></div>`;
   }
@@ -174,10 +186,10 @@
 
   async function render() {
     if (!me.role) return;
-    if ((view === "users" || view === "team" || view === "app") && !isSuper()) view = "home";
+    if (!allowed(view)) view = (navItems().find(n => Array.isArray(n)) || ["home"])[0];
     shell(`<div class="boot" style="min-height:40vh">Chargement…</div>`);
     try {
-      const html = view === "home" ? await homeV() : TYPES[view] ? await listV(view) : view === "notify" ? await notifyV() : view === "users" ? await usersV() : view === "team" ? await teamV() : view === "app" ? await appV() : await homeV();
+      const html = view === "home" ? await homeV() : TYPES[view] ? await listV(view) : view === "notify" ? await notifyV() : view === "users" ? await usersV() : view === "team" ? await teamV() : view === "app" ? await appV() : (window.STAFF_VIEWS && STAFF_VIEWS[view]) ? await STAFF_VIEWS[view]() : await homeV();
       $("#main").innerHTML = html;
     } catch (e) {
       console.error(e);
@@ -198,7 +210,8 @@
         ${Object.entries(TYPES).map(([k, t]) => `<button class="stat link" data-go="${k}"><b>${c[k] || 0}</b><span>${t.label.toLowerCase()}</span></button>`).join("")}
       </div>
       <div class="quick">${Object.entries(TYPES).map(([k, t]) => `<button class="btn ${k === "announce" ? "gold" : "ghost"}" data-new="${k}">${t.icon} ${NEWL[k]}</button>`).join("")}
-        <button class="btn ghost" data-go="notify">🔔 Envoyer une notification</button></div>`;
+        <button class="btn ghost" data-go="notify">🔔 Envoyer une notification</button></div>`
+      + (isSuper() && window.STAFF_HOME ? await STAFF_HOME() : "");
   }
 
   /* ───────── Listes de contenus ───────── */
@@ -382,17 +395,17 @@
   /* ───────── Équipe (super admin) ───────── */
   async function teamV() {
     const roles = await DB.roles();
-    const lab = { super: "Super administrateur", editor: "Éditeur" };
+    const lab = ROLE_LABEL;
     return head("Administration", "Équipe et accès", "Les personnes qui peuvent gérer l'application.")
-      + `<div class="notice" style="background:#F3EDE4;color:var(--ink-2)"><b>Super administrateur</b> : tout, y compris les inscrits et l'équipe. <b>Éditeur</b> (ex. département Technique) : annonces, podcasts, chants, photos et notifications, sans accès aux coordonnées des inscrits.</div>
+      + `<div class="notice" style="background:#F3EDE4;color:var(--ink-2)"><b>Super administrateur</b> : tout, y compris les inscrits et l'équipe. <b>Éditeur</b> (ex. département Technique) : annonces, podcasts, chants, photos et notifications, sans accès aux coordonnées des inscrits.<br><b>Secrétariat des pasteurs</b> : disponibilités et bios des pasteurs, rendez-vous. <b>Responsable du Cénacle</b> : questions sur la Bible et rencontres du Cénacle. Ni l'un ni l'autre ne voit la liste des inscrits.</div>
       <div class="list">${roles.map(r => `<div class="item"><div class="cv">${r.role === "super" ? "👑" : "🛠️"}</div><div class="t"><b>${esc(r.name || r.email || r.id)}</b><span>${esc(r.email || "")} · ${lab[r.role] || r.role}${r.dept ? " · " + esc(r.dept) : ""}</span></div>
-        <div class="acts">${r.id === me.uid ? `<span class="pill off">Vous</span>` : `<select class="in" style="height:30px;width:auto;font-size:12px" data-role="${r.id}"><option value="editor" ${r.role === "editor" ? "selected" : ""}>Éditeur</option><option value="super" ${r.role === "super" ? "selected" : ""}>Super administrateur</option></select><button class="btn sm bad" data-unrole="${r.id}">Retirer</button>`}</div></div>`).join("")}</div>
+        <div class="acts">${r.id === me.uid ? `<span class="pill off">Vous</span>` : `<select class="in" style="height:30px;width:auto;font-size:12px" data-role="${r.id}">${Object.entries(ROLE_LABEL).map(([k, l]) => `<option value="${k}" ${r.role === k ? "selected" : ""}>${l}</option>`).join("")}</select><button class="btn sm bad" data-unrole="${r.id}">Retirer</button>`}</div></div>`).join("")}</div>
       <h2 class="sec">Ajouter quelqu'un</h2>
       <form data-f="addrole" style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;max-width:620px">
         <p class="hint" style="margin:0">La personne doit d'abord se connecter une fois dans l'application Philapp (Paramètres › Se connecter) avec cette adresse.</p>
         <div class="row2"><label class="field"><span>Adresse e-mail</span><input class="in" type="email" name="email" required></label>
           <label class="field"><span>Département <i>facultatif</i></span><input class="in" name="dept" placeholder="Technique"></label></div>
-        <label class="field"><span>Rôle</span><select class="in" name="role"><option value="editor">Éditeur</option><option value="super">Super administrateur</option></select></label>
+        <label class="field"><span>Rôle</span><select class="in" name="role"><option value="editor">Éditeur</option><option value="secretary">Secrétariat des pasteurs</option><option value="cenacle">Responsable du Cénacle</option><option value="super">Super administrateur</option></select></label>
         <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn gold">Donner l'accès</button></div></form>`;
   }
 
@@ -477,6 +490,7 @@
   });
   window.addEventListener("hashchange", () => { const v = location.hash.slice(1) || "home"; if (v !== view) { view = v; render(); } });
 
+  window.ADMIN = { me, head, esc, toast, $, $$, fmtD, fmtDT, render: () => render(), isSuper, today, badUrl, DB: () => DB };
   /* ───────── Démarrage ───────── */
   (async () => {
     try { await DB.init(); } catch (e) { loginView("Impossible de joindre Firebase. Vérifiez la connexion Internet."); return; }

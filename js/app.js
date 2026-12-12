@@ -21,6 +21,7 @@
     [/^versions$/, "church", () => VIEWS.versions(), () => VIEWS.versions.mount()],
     [/^alarm-settings$/, "today", () => VIEWS.alarmSettings()],
     [/^alarm$/, "today", () => { setTimeout(() => Alarm.ring(true), 50); return VIEWS.today(); }, () => VIEWS.today.mount()],
+    [/^help$/, "church", () => VIEWS.help()],
     [/^onboarding$/, null, (m, q) => VIEWS.onboarding(q)]
   ];
 
@@ -82,7 +83,7 @@
     for (const [re, tab, view, mount] of ROUTES) {
       const m = path.match(re);
       if (!m) continue;
-      const html = view(m, q);
+      const html = (window.Member && Member.guard(path)) || view(m, q);
       if (!html) return;
       const paint = () => {
         app.innerHTML = tab === null ? html : shell(tab, html);

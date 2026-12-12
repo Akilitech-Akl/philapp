@@ -10,6 +10,7 @@
       <h1>${esc(title)}</h1>${right}
     </div></header>`;
   const initials = n => (n || "").replace(/^(Pasteure?|Pst|Apôtre|Frère|Sœur)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
+  window.topbar = (...a) => topbar(...a);
   const avatar = () => `<button class="avatar" data-go="#/settings" aria-label="${esc(t("settings"))}">${S.photo || (S.user && S.user.photo) ? `<img src="${esc(S.photo || S.user.photo)}" alt="">` : (initials(S.name) || icon("user", "sm"))}</button>`;
   const fmtDate = (d, opts) => d.toLocaleDateString(L() === "en" ? "en-GB" : "fr-FR", opts);
   window.fmtDate = fmtDate;

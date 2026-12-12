@@ -131,3 +131,20 @@ tr:last-child td { border-bottom: 0; }
 }
 .item .t b .pill { display: inline-block; }
 .field .lnk { margin-top: 6px; font-size: 12px; padding: 7px 10px; }
+/* Secrétariat, Cénacle, sauvegarde */
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: none; padding: 7px 12px; border-radius: 8px; font: 600 12px var(--sans); color: var(--muted); cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.pill.wait { background: #FBEBCB; color: var(--gold-ink); }
+.pill.on { background: #DCEFE2; color: #2E7048; }
+.rdv-item .t span { display: block; margin-top: 3px; }
+.rdv-item .msg { font-style: italic; color: var(--ink-2); }
+.rdv-item .ok { color: #2E7048; font-weight: 650; }
+.rdv-item .acts { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.days label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+.days .in { padding: 7px 6px; font-size: 12px; text-align: center; }
+.gauge { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
+.gauge i { display: block; height: 100%; border-radius: 999px; }
+.q-item .field { margin-top: 10px; }
+@media (max-width: 700px) { .days { grid-template-columns: repeat(4, 1fr); } }

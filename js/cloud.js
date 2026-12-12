@@ -50,6 +50,8 @@
     } catch (e) { return false; }
   }
 
+  /* Statut, civilité et photo choisie (petite image) : retrouvés sur un nouveau téléphone */
+  const profExtra = () => { const x = { civ: S.civ || "", status: S.status || "", church: S.church || "" }; if (S.photo && /^data:image\//.test(S.photo) && S.photo.length < 60000) x.avatar = S.photo; Object.keys(x).forEach(k => { if (!x[k]) delete x[k]; }); return x; };
   window.Cloud = {
     enabled: !!FB,
     all() { return (cache && cache.items) || []; },
@@ -90,28 +92,32 @@
         const ref = db.doc("users/" + u.uid);
         const snap = await ref.get();
         const now = firebase.firestore.FieldValue.serverTimestamp();
-        const prof = { name: S.name || u.displayName || "", email: u.email || S.email || "", phone: u.phoneNumber || S.phone || "", assembly: S.assembly || "", lang: S.lang, photo: u.photoURL || "", lastSeen: now };
+        const prof = { name: S.name || u.displayName || "", email: u.email || S.email || "", phone: u.phoneNumber || S.phone || "", assembly: S.assembly || "", lang: S.lang, photo: u.photoURL || "", lastSeen: now, ...profExtra() };
         if (!snap.exists) prof.createdAt = now;
         await ref.set(prof, { merge: true });
         /* Restaure les notes d'un ancien téléphone */
         const remote = snap.exists && snap.data().state ? JSON.parse(snap.data().state) : null;
         if (remote) mergeState(remote);
+        if (snap.exists) { const r = snap.data(); ["civ", "status", "church"].forEach(k => { if (r[k] && !S[k]) S[k] = r[k]; }); if (r.avatar && !S.photo) S.photo = r.avatar; }
+        if (S.pushToken) this.tagToken(u.uid);
         try { const r = await db.doc("roles/" + u.uid).get(); S.role = r.exists ? r.data().role : ""; } catch (e) { S.role = ""; }
         save(); lastSync = stateJSON();
         if (window.rerender) rerender();
       } catch (e) { console.warn("Cloud.onLogin", e); }
     },
-    async syncNow() {
+    async syncNow(force) {
       if (!this.db || !S.user) return;
       const js = stateJSON();
-      if (js === lastSync) return;
+      if (js === lastSync && !force) return;
       try {
-        await this.db.doc("users/" + S.user.uid).set({ state: js, name: S.name || "", email: S.user.email || S.email || "", phone: S.user.phone || S.phone || "", assembly: S.assembly || "", lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        await this.db.doc("users/" + S.user.uid).set({ state: js, name: S.name || "", email: S.user.email || S.email || "", phone: S.user.phone || S.phone || "", assembly: S.assembly || "", ...profExtra(), lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
         lastSync = js;
       } catch (e) {}
     },
 
     /* ---------- Notifications ---------- */
+    /* Rattache ce téléphone au compte : permet les notifications personnelles (rendez-vous, réponses) */
+    async tagToken(uid) { try { await fetch(`${base()}/tokens/${encodeURIComponent(S.pushToken)}?key=${FB.apiKey}&updateMask.fieldPaths=uid&updateMask.fieldPaths=lang`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: { uid: { stringValue: uid }, lang: { stringValue: S.lang } } }) }); } catch (e) {} },
     pushSupported() { return !!(FB && CFG.vapidKey && "Notification" in window && "serviceWorker" in navigator && "PushManager" in window); },
     pushState() { return !this.pushSupported() ? "off" : Notification.permission === "granted" && S.pushToken ? "on" : Notification.permission === "denied" ? "denied" : "ask"; },
     async enablePush() {
