@@ -7,6 +7,14 @@ service cloud.firestore {
     function role() { return get(/databases/$(db)/documents/roles/$(request.auth.uid)).data.role; }
     function isSuper() { return signedIn() && role() == "super"; }
     function isEditor() { return signedIn() && role() in ["super", "editor"]; }
+    // Un champ texte facultatif, de longueur limitée
+    function str(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
+    // Fiche d'un inscrit : seulement ces champs, tailles limitées (empêche de remplir la base)
+    function validUser(d) {
+      return d.keys().hasOnly(["name", "email", "phone", "assembly", "lang", "photo", "lastSeen", "createdAt", "state"])
+        && str(d, "name", 120) && str(d, "email", 200) && str(d, "phone", 40) && str(d, "assembly", 120)
+        && str(d, "lang", 8) && str(d, "photo", 1500) && str(d, "state", 700000);
+    }
 
     // Équipe du tableau de bord : seul le super admin nomme ou retire
     match /roles/{uid} {
@@ -16,7 +24,7 @@ service cloud.firestore {
     // Inscrits : chacun sa fiche ; le super admin voit tout le monde
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isSuper());
-      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && validUser(request.resource.data);
       allow delete: if signedIn() && (request.auth.uid == uid || isSuper());
     }
     // Contenus (annonces, podcasts, chants, albums) : publics une fois publiés
@@ -38,7 +46,9 @@ service cloud.firestore {
     }
     // Téléphones abonnés aux notifications
     match /tokens/{token} {
-      allow create, update: if request.resource.data.keys().hasOnly(["lang", "uid", "createdAt", "ua"]);
+      allow create, update: if token.size() < 400
+        && request.resource.data.keys().hasOnly(["lang", "uid", "createdAt", "ua"])
+        && str(request.resource.data, "lang", 8) && str(request.resource.data, "uid", 128) && str(request.resource.data, "ua", 200);
       allow read, delete: if isSuper();
     }
   }

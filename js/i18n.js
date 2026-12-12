@@ -8,7 +8,7 @@ window.I18N = {
     streak: "jours de suite", days_read: "jours lus", chapters: "chapitres",
     catchup: "Rattrapage", catchup_desc: "Journée de rattrapage : reprenez une lecture manquée ou relisez vos notes.",
     reread: "Relecture et méditation", year_starts: "Le parcours 2027 commence dans {n} jours. Vous pouvez déjà lire en avance.",
-    lampe_title: "La méthode LAMPE", lampe_sub: "Six étapes pour chaque lecture",
+    lampe_title: "La méthode LAMPE", lampe_sub: "Cinq étapes pour chaque lecture",
     my_thoughts: "Mes pensées du jour", write_thoughts: "Écrire ma méditation", autosaved: "Enregistré automatiquement",
     live: "En direct", live_sub: "Suivre le culte en ligne", watch: "Regarder", next_service: "Prochain rendez-vous",
     quick_bible: "Bible", quick_plan: "Plan 2027", quick_journal: "Journal", quick_alarm: "Réveil",
@@ -125,9 +125,9 @@ window.I18N = {
 window.STEPS = {
   fr: {
     fr: [["Lire", "Ce que Dieu révèle. Simplement le passage du jour."], ["Aimer", "Se laisser toucher par Sa grâce."], ["Méditer", "Que me dit ce texte pour ma vie aujourd'hui ?"],
-         ["Pratiquer", "Quelle action concrète, si petite soit-elle, en découle ?"], ["Partager", "À ramener lors de nos réunions de partage."], ["Étudier", "Approfondir pour ancrer ma foi."]],
+         ["Pratiquer", "Quelle action concrète, si petite soit-elle, en découle ?"], ["Étudier", "Approfondir pour ancrer ma foi."]],
     en: [["Read", "What God reveals. Simply the day's passage."], ["Love", "Let yourself be touched by His grace."], ["Meditate", "What is this text saying to my life today?"],
-         ["Practise", "What concrete action, however small, flows from it?"], ["Share", "Bring it to our sharing meetings."], ["Study", "Go deeper to anchor my faith."]]
+         ["Practise", "What concrete action, however small, flows from it?"], ["Study", "Go deeper to anchor my faith."]]
   },
   en: {
     fr: [["Apprendre", "Ce que Dieu révèle. Lisez simplement le passage du jour."], ["Assimiler", "Laissez-vous toucher par Sa grâce."], ["Mémoriser", "Que me dit ce passage pour ma vie aujourd'hui ?"], ["Pratiquer", "Quelle action concrète, même petite, en découle ?"]],
@@ -170,7 +170,7 @@ Object.assign(I18N.fr, {
   wallpaper: "Fond d'écran", wallpaper_sub: "Le verset du jour pour votre écran de verrouillage", wallpaper_done: "Image prête : définissez-la comme fond d'écran de verrouillage",
   verse_img: "Image", reading_settings: "Lecture", general: "Général", app_section: "Application",
   books_picker: "Livres", search_book: "Rechercher un livre", reading_mode: "Lecture",
-  next_chapter: "Chapitre suivant", lampe_title: "La méthode LAMPE", lampe_sub: "Lire, Aimer, Méditer, Pratiquer, Partager, Étudier",
+  next_chapter: "Chapitre suivant", lampe_title: "La méthode LAMPE", lampe_sub: "Lire, Aimer, Méditer, Pratiquer, Étudier",
   alarm_short: "Réveil spirituel", alarm_off_sub: "Désactivé · touchez pour programmer", continue_where: "Reprendre",
   last_read: "Reprendre la lecture", speed: "Vitesse", see_more: "Voir plus", events_from_yt: "Annonces"
 });

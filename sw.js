@@ -2,7 +2,7 @@
    - L'application s'affiche tout de suite depuis la mémoire du téléphone, puis se met à jour en arrière-plan.
    - Les données (vidéos, annonces…) : réseau d'abord, mais jamais plus de 4 secondes d'attente ; sinon la dernière version enregistrée.
    - Images et miniatures : gardées 48 heures pour naviguer sans connexion. */
-const VERSION = "philapp-v11";
+const VERSION = "philapp-v12";
 const RUNTIME = "philapp-runtime";   // données et images (48 h)
 const LIBS = "philapp-fonts";        // polices et bibliothèques (Firebase…)
 const KEEP = 48 * 3600 * 1000;
@@ -12,6 +12,7 @@ const SHELL = [
   "js/books.js", "js/plan.js", "js/church.js", "js/i18n.js", "js/icons.js", "js/bible.js", "js/core.js", "js/config.js", "js/extras.js", "js/cloud.js", "js/views.js", "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png",
   "icons/partners/logo_cmp.png", "icons/partners/logo_ad.png", "icons/partners/logo_cenacle.png",
+  "js/splash.js",
   "media/femmes-2026/p07.jpg", "data/feed.json"
 ];
 

@@ -23,6 +23,8 @@
     return s;
   };
   window.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  /* Liens venant du tableau de bord : seuls http(s), mail, téléphone, WhatsApp et liens internes sont permis */
+  window.safeUrl = u => { const s = String(u ?? "").trim(); const k = s.replace(/[\x00-\x20]/g, ""); return /^[a-z][a-z0-9+.-]*:/i.test(k) && !/^(https?|mailto|tel|sms|whatsapp):/i.test(k) ? "#" : s; };
   window.$ = (sel, root = document) => root.querySelector(sel);
   window.$$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 

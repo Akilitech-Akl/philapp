@@ -9,6 +9,9 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const today = () => new Date().toISOString().slice(0, 10);
+  /* Sécurité : un lien doit commencer par http(s), mailto, tel ou WhatsApp (bloque les liens « javascript: » piégés) */
+  if (window.top !== window.self) document.documentElement.style.display = "none"; // anti-cadre piégé
+  const badUrl = u => { const k = String(u || "").replace(/[\x00-\x20]/g, ""); return /^[a-z][a-z0-9+.-]*:/i.test(k) && !/^(https?|mailto|tel|sms|whatsapp):/i.test(k); };
   const fmtD = d => { if (!d) return ""; const x = d.toDate ? d.toDate() : new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); };
   const fmtDT = d => { if (!d) return ""; const x = d.toDate ? d.toDate() : new Date(d); return isNaN(x) ? "" : x.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
   const slug = s => (s || "fichier").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "fichier";
@@ -332,6 +335,7 @@
     const notify = !!form.notify.checked; delete it.notify;
     if ((type === "podcast" || type === "song") && !it.audio) return toast("Ajoutez le fichier audio.");
     if (type === "album") { if (!photos.length) return toast("Ajoutez au moins une photo."); it.photos = photos; }
+    if (Object.entries(it).some(([k, v]) => /link|image|audio|video|url|src|cover|photo/i.test(k) && typeof v === "string" && badUrl(v)) || (it.photos || []).some(p => badUrl(p.src) || badUrl(p.thumb) || badUrl(p.fallback))) return toast("Un des liens n'est pas valide : il doit commencer par https://");
     if (id) it.id = id;
     const btn = $("[data-save]", form); btn.disabled = true; btn.textContent = "Enregistrement…";
     try {
@@ -370,7 +374,8 @@
   const usersTable = list => list.length ? `<table><tr><th>Nom</th><th>E-mail</th><th>Téléphone</th><th>Assemblée</th><th>Inscrit le</th><th>Dernière visite</th></tr>${list.map(u => `<tr><td><b>${esc(u.name || "—")}</b></td><td>${esc(u.email || "")}</td><td>${esc(u.phone || "")}</td><td>${esc(u.assembly || "")}</td><td>${esc(fmtD(u.createdAt))}</td><td>${esc(fmtD(u.lastSeen))}</td></tr>`).join("")}</table>` : `<div class="empty"><b>Personne pour l'instant</b>Les inscrits apparaissent ici dès qu'ils se connectent dans l'application.</div>`;
   function csv() {
     const rows = [["Nom", "E-mail", "Téléphone", "Assemblée", "Inscrit le", "Dernière visite"], ...usersCache.map(u => [u.name, u.email, u.phone, u.assembly, fmtD(u.createdAt), fmtD(u.lastSeen)])];
-    const txt = "﻿" + rows.map(r => r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const cell = v => { let s = String(v || ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+    const txt = "﻿" + rows.map(r => r.map(cell).join(";")).join("\r\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" })); a.download = `philapp-inscrits-${today()}.csv`; a.click();
   }
 
@@ -425,6 +430,7 @@
     Object.entries(prev.vod || {}).forEach(([d, v]) => { if (d < today() && !(d in vod)) vod[d] = v; });
     const social = {}; SOC.forEach(([k]) => social[k] = f["s_" + k].value.trim());
     const c = { dayStartHour: +f.hour.value, vod, banner: { on: f.banOn.checked, text: f.banText.value.trim(), link: f.banLink.value.trim() }, social };
+    if (badUrl(c.banner.link) || Object.values(social).some(badUrl)) return toast("Un des liens n'est pas valide : il doit commencer par https://");
     const btn = $("button.gold", f); btn.disabled = true;
     try { await DB.setConfig(c, me); toast("Réglages enregistrés · visibles dans l'application d'ici quelques minutes"); render(); }
     catch (e) { toast("Erreur : " + (e.message || e)); btn.disabled = false; }

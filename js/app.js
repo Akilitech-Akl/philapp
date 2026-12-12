@@ -56,6 +56,8 @@
     route();
   }
   window.nav = nav;
+  /* Image de secours (remplace les « onerror » en ligne, interdits par la politique de sécurité) */
+  document.addEventListener("error", e => { const i = e.target; if (i && i.tagName === "IMG" && i.dataset.fb) { const f = i.dataset.fb; delete i.dataset.fb; i.src = f; } }, true);
   /* Liens internes (#/…) : passent par nav() */
   document.addEventListener("click", ev => {
     if (ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
@@ -137,7 +139,7 @@
     if (!bar) { bar = document.createElement("div"); bar.id = "selbar"; bar.className = "selbar"; document.body.appendChild(bar); }
     const { ref, f } = selText();
     const allFav = selKeys().every(k => S.fav[k]);
-    bar.innerHTML = `<div class="hd"><b>${esc(ref)}</b><a class="btn sm ghost" href="${esc(YV.url(f.b, f.c, f.v))}" target="_blank" rel="noopener">YouVersion ${icon("external", "xs")}</a><button class="iconbtn" data-act="sel-close" aria-label="${esc(t("cancel"))}">${icon("x")}</button></div>
+    bar.innerHTML = `<div class="hd"><b>${esc(ref)}</b><a class="btn sm ghost" href="${esc(safeUrl(YV.url(f.b, f.c, f.v)))}" target="_blank" rel="noopener">YouVersion ${icon("external", "xs")}</a><button class="iconbtn" data-act="sel-close" aria-label="${esc(t("cancel"))}">${icon("x")}</button></div>
       <div class="swatches">${["gold", "blue", "green", "rose"].map(c => `<button data-act="hl" data-c="${c}" style="background:var(--hl-${c})" aria-label="${c}"></button>`).join("")}
         <button data-act="hl" data-c="" style="display:grid;place-items:center;background:var(--surface)" aria-label="${esc(t("clear"))}">${icon("x", "xs")}</button></div>
       <div class="actgrid">
@@ -208,7 +210,7 @@
     const bar = document.createElement("div"); bar.id = "audiobar"; bar.className = "audiobar";
     document.body.appendChild(bar); document.body.classList.add("has-audio");
     const paint = () => {
-      bar.innerHTML = `<div class="t"><b>${esc(bookName(b))} ${c}${vs[idx] ? ":" + vs[idx].dataset.v : ""}</b><span>${esc(versionById(S.version).short)} · <a href="${esc(YV.url(b, c, null, S.version, true))}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(t("listen_yv"))}</a></span></div>
+      bar.innerHTML = `<div class="t"><b>${esc(bookName(b))} ${c}${vs[idx] ? ":" + vs[idx].dataset.v : ""}</b><span>${esc(versionById(S.version).short)} · <a href="${esc(safeUrl(YV.url(b, c, null, S.version, true)))}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(t("listen_yv"))}</a></span></div>
         <button class="spd" data-au="rate">${S.rate}×</button>
         <button class="iconbtn" data-au="prev" aria-label="${esc(t("prev"))}">${icon("back15", "sm")}</button>
         <button class="iconbtn main-b" data-au="toggle" aria-label="${esc(t("listen"))}">${icon(playing ? "pause" : "play", "sm")}</button>
@@ -262,8 +264,8 @@
   function openAlbum(a) {
     const el = document.createElement("div"); el.className = "lightbox";
     el.innerHTML = `<div class="lb-top"><b>${esc(a.title)}</b><button class="iconbtn" data-lb="close" aria-label="Fermer">${icon("x")}</button></div>
-      <div class="strip">${a.photos.map(p => `<figure><img loading="lazy" src="${esc(p.src)}" ${p.fallback ? `onerror="this.onerror=null;this.src='${esc(p.fallback)}'"` : ""} alt=""></figure>`).join("")}</div>
-      <div class="lb-foot"><span id="lb-n">1 / ${a.photos.length}</span>${a.photos[0].yt ? `<button class="btn sm white" data-lb="video">${icon("play", "xs")} ${S.lang === "en" ? "Watch" : "Voir la vidéo"}</button>` : a.link ? `<a class="btn sm white" href="${esc(a.link)}" target="_blank" rel="noopener">Facebook</a>` : ""}</div>`;
+      <div class="strip">${a.photos.map(p => `<figure><img loading="lazy" src="${esc(p.src)}" ${p.fallback ? `data-fb="${esc(p.fallback)}"` : ""} alt=""></figure>`).join("")}</div>
+      <div class="lb-foot"><span id="lb-n">1 / ${a.photos.length}</span>${a.photos[0].yt ? `<button class="btn sm white" data-lb="video">${icon("play", "xs")} ${S.lang === "en" ? "Watch" : "Voir la vidéo"}</button>` : a.link ? `<a class="btn sm white" href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener">Facebook</a>` : ""}</div>`;
     document.body.appendChild(el);
     const strip = $(".strip", el);
     const cur = () => Math.round(strip.scrollLeft / strip.clientWidth);
@@ -317,7 +319,7 @@
       ${d || a.place ? `<div class="ann-meta">${d ? `<span>${icon("calendar", "xs")} ${esc(fmtDate(d, { weekday: "long", day: "numeric", month: "long" }))}${a.eventTime ? " · " + esc(a.eventTime.replace(":", "h")) : ""}</span>` : ""}${a.place ? `<span>${icon("pin", "xs")} ${esc(a.place)}</span>` : ""}</div>` : ""}
       ${a.body ? `<p style="margin-top:12px;white-space:pre-line;font-size:.88rem;line-height:1.6">${esc(a.body)}</p>` : ""}
       <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-        ${a.link ? `<a class="btn block" href="${esc(a.link)}" target="_blank" rel="noopener">${icon("external", "sm")} ${esc(t("open_link"))}</a>` : ""}
+        ${a.link ? `<a class="btn block" href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener">${icon("external", "sm")} ${esc(t("open_link"))}</a>` : ""}
         ${d ? `<button class="btn soft block" id="an-cal">${icon("calendar", "sm")} ${esc(t("add_cal"))}</button>` : ""}
         <button class="btn ghost block" id="an-share">${icon("share", "sm")} ${esc(t("share"))}</button></div>`);
     const sh = $("#an-share", box); if (sh) sh.onclick = () => shareText(`${a.title}${d ? "\n" + fmtDate(d, { weekday: "long", day: "numeric", month: "long" }) + (a.eventTime ? " · " + a.eventTime.replace(":", "h") : "") : ""}${a.place ? "\n" + a.place : ""}\n\n${a.body || ""}\n\nCMP Lubumbashi · Philapp`);

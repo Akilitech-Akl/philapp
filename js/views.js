@@ -58,7 +58,7 @@
       </div>
     </section>
     <div class="page enter home">
-      ${(() => { const bn = (window.APP_SETTINGS || {}).banner; if (!bn || !bn.on || !bn.text) return ""; const tag = bn.link ? `a href="${esc(bn.link)}" target="_blank" rel="noopener"` : "div"; return `<${tag} class="banner">${icon("megaphone", "xs")}<span>${esc(bn.text)}</span>${bn.link ? icon("right", "xs") : ""}</${bn.link ? "a" : "div"}>`; })()}
+      ${(() => { const bn = (window.APP_SETTINGS || {}).banner; if (!bn || !bn.on || !bn.text) return ""; const tag = bn.link ? `a href="${esc(safeUrl(bn.link))}" target="_blank" rel="noopener"` : "div"; return `<${tag} class="banner">${icon("megaphone", "xs")}<span>${esc(bn.text)}</span>${bn.link ? icon("right", "xs") : ""}</${bn.link ? "a" : "div"}>`; })()}
       <section class="vod" aria-label="${esc(t("verse_of_day"))}">
         <div class="lbl">${esc(t("verse_of_day"))}</div>
         <blockquote id="vod-text"><span class="skeleton"></span><span class="skeleton" style="width:70%"></span></blockquote>
@@ -235,7 +235,7 @@
       <div class="text${S.font === "sans" ? " sans" : ""}" id="chap-text" data-b="${b}" data-c="${c}">${'<div class="skeleton"></div>'.repeat(10)}</div>
       <div class="reader-end">
         ${!last ? `<button class="btn block soft" data-act="nav-chapter" data-dir="1" style="height:54px">${esc(t("next_chapter"))} · ${esc(bookName(c >= bk[4] ? b + 1 : b))} ${c >= bk[4] ? 1 : c + 1} ${icon("right", "sm")}</button>` : ""}
-        <a class="card yv-link" href="${esc(YV.url(b, c))}" target="_blank" rel="noopener"><span class="yv">${icon("bookopen", "sm")}</span><div class="t"><b>${esc(t("open_yv"))}</b><span>${esc(t("open_yv_sub"))}</span></div>${icon("external", "sm chev")}</a>
+        <a class="card yv-link" href="${esc(safeUrl(YV.url(b, c)))}" target="_blank" rel="noopener"><span class="yv">${icon("bookopen", "sm")}</span><div class="t"><b>${esc(t("open_yv"))}</b><span>${esc(t("open_yv_sub"))}</span></div>${icon("external", "sm chev")}</a>
         ${GUIDE.cards.fr[b] ? `<a class="card yv-link" href="#/book/${b}"><span class="badge-ico gold">${icon("info", "sm")}</span><div class="t"><b>${esc(t("open_card"))}</b><span>${esc(bookName(b))}</span></div>${icon("right", "sm chev")}</a>` : ""}
       </div>
     </article>
@@ -494,7 +494,7 @@
     const top = list[0];
     return `
       ${top ? `<div class="section" style="margin-top:1.25rem"><button class="feature" data-act="play-video" data-yt="${esc(top.yt)}" data-t="${esc(top.title)}" data-s="${esc(top.speaker || "")}" data-d="${esc(top.date || "")}">
-        <img src="${thumb(top.yt, true)}" onerror="this.onerror=null;this.src='${thumb(top.yt)}'" alt=""><span class="play">${icon("play")}</span>
+        <img src="${thumb(top.yt, true)}" data-fb="${thumb(top.yt)}" alt=""><span class="play">${icon("play")}</span>
         <div class="cap"><div class="eyebrow">${Date.now() - new Date(top.date) < 36e5 * 30 ? '<span class="live-dot"></span>' : ""}${esc(t("latest_from"))} · ${esc(shortDate(top.date))}</div><b>${esc(top.title)}</b><span>${esc(top.speaker || "")}</span></div></button></div>` : ""}
       <div class="chips" style="margin-top:1.25rem">
         <button class="chip${!cat ? " on" : ""}" data-go="#/media?tab=videos">${esc(t("all"))}</button>
@@ -519,7 +519,7 @@
           : `<div class="empty"><div class="badge-ico terra">${icon("mic", "lg")}</div><b>${esc(t("pod_soon"))}</b></div>`}
       </div>
       ${(C().books || []).length ? `<div class="section"><div class="section-head"><h2>${esc(t("pod_books"))}</h2></div>
-        ${C().books.map(bk => `<${bk.link ? `a href="${esc(bk.link)}" target="_blank" rel="noopener"` : "div"} class="card bookpod"><span class="cover">${esc(bk.author.replace(/^Pasteur\s+/, ""))}</span><span class="t"><b>${esc(tr(bk.title))}</b><span>${esc(tr(bk.desc))}</span></span></${bk.link ? "a" : "div"}>`).join("")}</div>` : ""}`;
+        ${C().books.map(bk => `<${bk.link ? `a href="${esc(safeUrl(bk.link))}" target="_blank" rel="noopener"` : "div"} class="card bookpod"><span class="cover">${esc(bk.author.replace(/^Pasteur\s+/, ""))}</span><span class="t"><b>${esc(tr(bk.title))}</b><span>${esc(tr(bk.desc))}</span></span></${bk.link ? "a" : "div"}>`).join("")}</div>` : ""}`;
   }
   /* Chants des frères et sœurs (ajoutés depuis le tableau de bord) */
   function songsBody() {
@@ -551,7 +551,7 @@
     return `<div class="section" style="margin-top:1.25rem"><div class="section-head"><h2>${esc(t("gallery_title"))}</h2></div>
       <p class="small muted" style="margin:-8px 0 14px">${esc(t("gallery_sub"))}</p>
       ${al.length ? `<div class="albums">${al.map((a, i) => `<button class="album" data-act="open-album" data-i="${i}">
-        <img loading="lazy" src="${esc(a.photos[0].thumb || a.photos[0].src)}" ${a.photos[0].fallback ? `onerror="this.onerror=null;this.src='${esc(a.photos[0].fallback)}'"` : ""} alt="">
+        <img loading="lazy" src="${esc(a.photos[0].thumb || a.photos[0].src)}" ${a.photos[0].fallback ? `data-fb="${esc(a.photos[0].fallback)}"` : ""} alt="">
         <span class="count">${a.photos.length} ${esc(t("photos"))}</span>
         <span class="cap"><b>${esc(a.title)}</b><span>${esc(shortDate(a.date))}</span></span></button>`).join("")}</div>`
         : `<div class="empty"><div class="badge-ico gold">${icon("image", "lg")}</div><b>${esc(t("gallery_title"))}</b><p>${esc(L() === "en" ? "Photos coming soon." : "Les photos arrivent bientôt.")}</p></div>`}</div>`;
@@ -568,7 +568,7 @@
     const s = C().social;
     const items = [["youtube", "YouTube", s.youtube], ["facebook", "Facebook", s.facebook], ["instagram", "Instagram", s.instagram], ["whatsapp", "WhatsApp", s.whatsappChannel || (C().whatsapp ? "https://wa.me/" + C().whatsapp : "")],
       ["xlogo", "X", s.x], ["tiktok", "TikTok", s.tiktok], ["globe", "Site web", s.website]].filter(x => x[2]);
-    return `<div class="socials">${items.map(([ic, n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${icon(ic)}${esc(n)}</a>`).join("")}</div>`;
+    return `<div class="socials">${items.map(([ic, n, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${icon(ic)}${esc(n)}</a>`).join("")}</div>`;
   }
 
   /* ───────────────────────── Église ───────────────────────── */
@@ -593,7 +593,7 @@
     const grads = ["m0", "m11", "m3", "m4", "m6", "m1", "m2", "m9"];
     return `<div class="page">
       <section class="church-hero">
-        ${heroYt ? `<img class="bg" src="${thumb(heroYt, true)}" onerror="this.onerror=null;this.src='${thumb(heroYt)}'" alt="">` : ""}
+        ${heroYt ? `<img class="bg" src="${thumb(heroYt, true)}" data-fb="${thumb(heroYt)}" alt="">` : ""}
         ${wordmark("sm")}
         <button class="iconbtn gear" data-go="#/settings" aria-label="${esc(t("settings"))}">${icon("settings")}</button>
         <div class="eyebrow">${esc(c.short)}</div>
@@ -620,7 +620,7 @@
           <div class="map"><svg class="roads" viewBox="0 0 400 150" preserveAspectRatio="none" fill="none" stroke="rgba(200,100,62,.22)" stroke-width="6" stroke-linecap="round"><path d="M-10 110 C80 90 140 120 220 80 S340 40 420 60"/><path d="M120 -10 C140 40 170 90 160 160"/><path d="M260 -10 C250 50 300 100 330 160" stroke-width="4"/><path d="M-10 30 C60 40 120 20 200 35" stroke-width="3"/></svg>
             <span class="pin">${icon("pin")}</span></div>
           <div class="body"><b>${esc(c.short)}</b><p class="small muted" style="margin-top:2px">${esc(c.address)}</p>
-            <div class="acts">${contact.map(([ic, l, u]) => `<a class="btn soft sm" href="${esc(u)}" target="_blank" rel="noopener">${icon(ic, "xs")} ${esc(l)}</a>`).join("")}
+            <div class="acts">${contact.map(([ic, l, u]) => `<a class="btn soft sm" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${icon(ic, "xs")} ${esc(l)}</a>`).join("")}
             <button class="btn sm gold" data-act="prayer">${icon("heart", "xs")} ${esc(t("prayer_req"))}</button></div>
           </div>
         </div>
@@ -629,8 +629,8 @@
       <section class="section"><div class="card parent-card"><span class="orb" style="width:200px;height:200px;right:-70px;top:-80px;background:rgba(217,164,65,.35)"></span>
         <div class="eyebrow">${esc(t("parent_title"))}</div><h3>${esc(c.parent.name)} · ${esc(c.parent.city)}</h3><p>${esc(tr(c.parent.about))}</p>
         <div class="lead2">${c.parent.leaders.map(p => `<div><b>${esc(p.name)}</b>${esc(tr(p.role))}</div>`).join("")}</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">${c.parent.website ? `<a class="btn sm white" href="${esc(c.parent.website)}" target="_blank" rel="noopener">${icon("globe", "xs")} ${esc(t("parent_site"))}</a>` : ""}
-        ${c.parent.youtube ? `<a class="btn sm" style="background:rgba(255,255,255,.12)" href="${esc(c.parent.youtube)}" target="_blank" rel="noopener">${icon("youtube", "xs")} YouTube</a>` : ""}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${c.parent.website ? `<a class="btn sm white" href="${esc(safeUrl(c.parent.website))}" target="_blank" rel="noopener">${icon("globe", "xs")} ${esc(t("parent_site"))}</a>` : ""}
+        ${c.parent.youtube ? `<a class="btn sm" style="background:rgba(255,255,255,.12)" href="${esc(safeUrl(c.parent.youtube))}" target="_blank" rel="noopener">${icon("youtube", "xs")} YouTube</a>` : ""}</div>
       </div></section>
 
       <section class="section"><div class="section-head"><h2>${esc(t("follow"))}</h2></div>${socialsHtml()}</section>

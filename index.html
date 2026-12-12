@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Philapp · CMP Lubumbashi</title>
@@ -31,9 +31,7 @@
     <div class="pg"><img src="icons/partners/logo_cenacle.png" alt="Cénacle"></div>
   </div>
 </div>
-<script>
-  try { if ((JSON.parse(localStorage.getItem("philapp:v1")) || {}).lang === "en") document.getElementById("splash-verse").innerHTML = "“Until I get there, focus on reading the Scriptures to the church, encouraging the believers, and teaching them.”<cite>1 TIMOTHY 4:13 (NLT)</cite>"; } catch (e) {}
-</script>
+<script src="js/splash.js"></script>
 <div id="app"></div>
 <noscript><p style="padding:24px">Philapp a besoin de JavaScript pour fonctionner.</p></noscript>
 <script src="js/books.js"></script>

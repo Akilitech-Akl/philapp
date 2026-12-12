@@ -92,7 +92,7 @@ window.CHURCH = {
     },
     how: [
       { t: { fr: "Lire chaque jour", en: "Read every day" }, d: { fr: "Chacun suit le passage du jour du guide 2027, seul ou en famille.", en: "Everyone follows the day's passage from the 2027 guide, alone or with family." } },
-      { t: { fr: "Méditer avec LAMPE", en: "Meditate with LAMPE" }, d: { fr: "Lire, Aimer, Méditer, Pratiquer, Partager, Étudier : six étapes simples pour laisser la Parole agir.", en: "Read, Love, Meditate, Practise, Share, Study: six simple steps to let the Word work." } },
+      { t: { fr: "Méditer avec LAMPE", en: "Meditate with LAMPE" }, d: { fr: "Lire, Aimer, Méditer, Pratiquer, Étudier : cinq étapes simples pour laisser la Parole agir.", en: "Read, Love, Meditate, Practise, Study: five simple steps to let the Word work." } },
       { t: { fr: "Noter ses pensées", en: "Write your thoughts" }, d: { fr: "Après la lecture, écrivez « Mes pensées du jour » et ce que vous voulez apporter « Pour le Cénacle ».", en: "After reading, write “My thoughts of the day” and what you want to bring “For the Cenacle”." } },
       { t: { fr: "Partager en groupe", en: "Share as a group" }, d: { fr: "Lors des rencontres du Cénacle, chacun partage ce qu'il a reçu ; on prie et on avance ensemble.", en: "At Cenacle meetings everyone shares what they received; we pray and move forward together." } }
     ],
