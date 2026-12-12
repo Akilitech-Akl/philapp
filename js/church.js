@@ -23,7 +23,8 @@ window.CHURCH = {
     { name: "Pasteur Zachée KABONGO", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
     { name: "Pasteur Henri-Fabrice BUKASA", role: { fr: "Pasteur · Le Cénacle", en: "Pastor · The Cenacle" }, photo: "" },
     { name: "Pasteur Alliance NKULU", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
-    { name: "Pasteur Julio IMUANGA", role: { fr: "Pasteur", en: "Pastor" }, photo: "" }
+    { name: "Pasteur Julio IMUANGA", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
+    { name: "Pasteur Samy", role: { fr: "Pasteur", en: "Pastor" }, photo: "" }
   ],
   address: "17, avenue Nyangwe I, quartier Lido — Lubumbashi, RD Congo",
   mapsQuery: "Centre Missionnaire Philadelphie Lubumbashi Nyangwe Lido Golf",
@@ -34,10 +35,14 @@ window.CHURCH = {
   schedule: [
     { day: 0, start: "07:00", end: "09:00", title: { fr: "Premier culte", en: "First service" }, place: { fr: "17, Nyangwe I, Lido", en: "17, Nyangwe I, Lido" }, color: "m3" },
     { day: 0, start: "09:00", end: "", title: { fr: "Cultes suivants", en: "Following services" }, place: { fr: "Horaires détaillés bientôt", en: "Detailed times soon" }, color: "m2" },
+    { day: 0, start: "", end: "", title: { fr: "Congrégation anglaise (English congregation)", en: "English congregation" }, place: { fr: "Programme du mois dans Événements", en: "Monthly programme in Events" }, color: "m1" },
     { day: [1, 2, 3, 4, 5], start: "", end: "", title: { fr: "Veille une heure avec le Seigneur", en: "One hour with the Lord (prayer watch)" }, place: { fr: "En ligne · YouTube", en: "Online · YouTube" }, color: "m0" }
   ],
   /* Événements à venir (en plus des annonces publiées sur YouTube) */
   events: [
+    { date: "2026-12-13", time: "13:00", title: { fr: "Congrégation anglaise · Culte spécial avec le Pasteur Timothée MBENGELA (13h–14h30)", en: "English congregation · Special service with Pastor Timothée MBENGELA (1–2:30 PM)" }, place: "Temple · CMP Lubumbashi" },
+    { date: "2026-12-20", time: "10:00", title: { fr: "Congrégation anglaise · Étude biblique (10h–11h)", en: "English congregation · Bible study (10–11 AM)" }, place: "Salle de réunion · CMP Lubumbashi" },
+    { date: "2026-12-27", time: "08:00", title: { fr: "Culte unique avec la congrégation principale (8h–11h)", en: "Unique service with the main congregation (8–11 AM)" }, place: "Temple · CMP Lubumbashi" },
     // { date: "2027-01-03", time: "08:00", title: { fr: "Culte d'ouverture 2027", en: "2027 opening service" }, place: "CMP Lubumbashi" },
   ],
   social: {
@@ -107,6 +112,17 @@ window.CHURCH = {
   /* Albums photo hébergés dans l'application (en plus des albums automatiques) */
   albums: [
     { id: "femmes-2026-12", title: "Département des Femmes", date: "2026-12-09", source: "facebook", link: "https://www.facebook.com/CMPLubumbashi/photos",
-      photos: Array.from({ length: 41 }, (_, i) => { const n = String(i + 1).padStart(2, "0"); return { src: `media/femmes-2026/p${n}.jpg`, thumb: `media/femmes-2026/t/p${n}.jpg` }; }) }
+      photos: Array.from({ length: 41 }, (_, i) => { const n = String(i + 1).padStart(2, "0"); return { src: `media/femmes-2026/p${n}.jpg`, thumb: `media/femmes-2026/t/p${n}.jpg` }; }) },
+    ...[
+      ["ecodim-2026", "ECODIM'S DAY 2026", "2026-01-04", "901206452265268"],
+      ["ecodim-2025", "ECODIM'S DAY 2025", "2025-01-05", "622131346839448"],
+      ["bapteme", "Baptême d'août 2024", "2024-08-18", "531144132604837"],
+      ["culte-unique", "Culte unique du 25 août 2024", "2024-08-25", "531447772574473"],
+      ["priere-mai", "Semaine de prière de mai 2024", "2024-05-10", "465976395788278"],
+      ["seminaire-avril", "Séminaire biblique d'avril 2024", "2024-04-09", "447500900969161"],
+      ["exode-2022", "Exode Célébration 2022", "2022-09-07", "2964870757139814"],
+      ["aksanti-2019", "Aksanti Mungu 2019", "2019-12-15", "2225780861048811"]
+    ].map(([dir, title, date, set]) => ({ id: dir, title, date, source: "facebook", link: `https://www.facebook.com/media/set/?set=a.${set}`,
+      photos: Array.from({ length: 18 }, (_, i) => { const n = String(i + 1).padStart(2, "0"); return { src: `media/${dir}/p${n}.jpg`, thumb: `media/${dir}/t/p${n}.jpg` }; }) }))
   ]
 };
