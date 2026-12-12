@@ -550,6 +550,43 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded || !sessionStorage.getItem("philapp:splash")) return; reloaded = true; location.reload(); });
   }
   Feed.load();
+
+  /* ───────── Hors ligne : 48 heures d'avance ─────────
+     Quand il y a du réseau (au plus toutes les 6 h) : lectures et verset d'aujourd'hui et de demain,
+     vidéos, annonces et leurs images sont enregistrés sur le téléphone. */
+  async function prepareOffline() {
+    if (!navigator.onLine) return;
+    const last = +localStorage.getItem("philapp:offline-at") || 0;
+    if (Date.now() - last < 6 * 3600e3) return;
+    try {
+      for (const k of [0, 1]) {
+        const { m, d } = todayMD(new Date(appNow().getTime() + k * 864e5));
+        const e = planEntry(m, d);
+        for (const [b, chs] of (e && e.p) || []) for (const c of chs) { try { await Bible.chapter(S.version, b, c); } catch (x) {} }
+        try { await Bible.verses(S.version, verseOfDay(m, d)); } catch (x) {}
+      }
+      await Promise.all([Feed.load(), Cloud.load()]);
+      const imgs = [
+        ...Feed.get().videos.slice(0, 30).filter(v => v.yt).map(v => `https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg`),
+        ...Cloud.all().flatMap(x => [x.image, ...((x.photos || []).slice(0, 6).map(p => p.thumb || p.src))]).filter(u => /^https?:/.test(u || ""))
+      ];
+      const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (sw) { sw.postMessage({ prefetch: imgs.slice(0, 80) }); sw.postMessage("purge"); }
+      localStorage.setItem("philapp:offline-at", String(Date.now()));
+    } catch (x) {}
+  }
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 2500));
+  idle(() => prepareOffline(), { timeout: 6000 });
+  window.addEventListener("online", () => { offlinePill(); prepareOffline(); Feed.load(true); Cloud.load(true); });
+  window.addEventListener("offline", offlinePill);
+  function offlinePill() {
+    let p = document.getElementById("offline-pill");
+    if (!p) { p = document.createElement("div"); p.id = "offline-pill"; p.className = "offline-pill"; p.setAttribute("role", "status"); document.body.appendChild(p); }
+    p.textContent = S.lang === "en" ? "Offline · saved content" : "Hors ligne · contenu enregistré";
+    p.hidden = navigator.onLine;
+    if (!navigator.onLine) { clearTimeout(p._t); p._t = setTimeout(() => { p.hidden = true; }, 4000); }
+  }
+  if (!navigator.onLine) offlinePill();
   Alarm.check();
 })();
 

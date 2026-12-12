@@ -78,7 +78,9 @@
       unsetRole(uid) { return db.doc("roles/" + uid).delete(); },
       async findUser(email) { const s = await db.collection("users").where("email", "==", email.trim().toLowerCase()).limit(1).get(); if (!s.empty) return { id: s.docs[0].id, ...s.docs[0].data() }; const s2 = await db.collection("users").where("email", "==", email.trim()).limit(1).get(); return s2.empty ? null : { id: s2.docs[0].id, ...s2.docs[0].data() }; },
       queue(n, me) { return db.collection("outbox").add({ ...n, sent: false, createdAt: FV().serverTimestamp(), by: me.name, byUid: me.uid }); },
-      async outbox() { const s = await db.collection("outbox").orderBy("createdAt", "desc").limit(30).get(); return s.docs.map(d => ({ id: d.id, ...d.data() })); }
+      async outbox() { const s = await db.collection("outbox").orderBy("createdAt", "desc").limit(30).get(); return s.docs.map(d => ({ id: d.id, ...d.data() })); },
+      async getConfig() { const r = await db.doc("config/app").get(); return r.exists ? r.data() : {}; },
+      setConfig(c, me) { return db.doc("config/app").set({ ...c, updatedAt: FV().serverTimestamp(), updatedBy: me.name }); }
     };
   }
   function demoStore() {
@@ -116,7 +118,9 @@
       async unsetRole(uid) { D.roles = D.roles.filter(r => r.id !== uid); put(); },
       async findUser(email) { return D.users.find(u => u.email === email.trim().toLowerCase()) || null; },
       async queue(n, me) { D.outbox.unshift({ ...n, id: "o" + Date.now(), sent: false, createdAt: new Date().toISOString(), by: me.name }); put(); },
-      async outbox() { return D.outbox; }
+      async outbox() { return D.outbox; },
+      async getConfig() { return D.config || {}; },
+      async setConfig(c) { D.config = c; put(); }
     };
   }
   const DB = CFG.firebase ? firebaseStore() : demoStore();
@@ -154,7 +158,7 @@
   }
 
   /* ───────── Structure ───────── */
-  const NAV = [["home", "🏠", "Vue d'ensemble"], "Contenus", ...Object.entries(TYPES).map(([k, t]) => [k, t.icon, t.label]), ["notify", "🔔", "Notifications"], "Administration", ["users", "👥", "Inscrits", true], ["team", "🔑", "Équipe et accès", true]];
+  const NAV = [["home", "🏠", "Vue d'ensemble"], "Contenus", ...Object.entries(TYPES).map(([k, t]) => [k, t.icon, t.label]), ["notify", "🔔", "Notifications"], "Administration", ["users", "👥", "Inscrits", true], ["team", "🔑", "Équipe et accès", true], ["app", "⚙️", "Réglages de l'app", true]];
   function shell(inner) {
     $("#app").innerHTML = `<div class="shell">
       <aside class="side"><div class="brand">Philapp<small>Tableau de bord${DB.demo ? " · démo" : ""}</small></div>
@@ -167,10 +171,10 @@
 
   async function render() {
     if (!me.role) return;
-    if ((view === "users" || view === "team") && !isSuper()) view = "home";
+    if ((view === "users" || view === "team" || view === "app") && !isSuper()) view = "home";
     shell(`<div class="boot" style="min-height:40vh">Chargement…</div>`);
     try {
-      const html = view === "home" ? await homeV() : TYPES[view] ? await listV(view) : view === "notify" ? await notifyV() : view === "users" ? await usersV() : view === "team" ? await teamV() : await homeV();
+      const html = view === "home" ? await homeV() : TYPES[view] ? await listV(view) : view === "notify" ? await notifyV() : view === "users" ? await usersV() : view === "team" ? await teamV() : view === "app" ? await appV() : await homeV();
       $("#main").innerHTML = html;
     } catch (e) {
       console.error(e);
@@ -387,9 +391,50 @@
         <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn gold">Donner l'accès</button></div></form>`;
   }
 
+  /* ───────── Réglages de l'application (super admin) ───────── */
+  const SOC = [["youtube", "YouTube", "https://www.youtube.com/@CMPLubumbashi"], ["facebook", "Facebook", "https://www.facebook.com/CMPLubumbashi"], ["instagram", "Instagram", "https://www.instagram.com/cmplubumbashi"],
+    ["whatsappChannel", "Chaîne WhatsApp", "https://whatsapp.com/channel/0029VaChOC43WHTgxDDnhm1c"], ["x", "X (Twitter)", "https://x.com/cmplubumbashi"], ["tiktok", "TikTok", ""], ["website", "Site web", ""]];
+  const vodRow = (d = "", r = "") => `<div class="row2 vodrow"><input class="in" type="date" name="vd" value="${esc(d)}"><div style="display:flex;gap:8px"><input class="in" name="vr" value="${esc(r)}" placeholder="Jean 3:16 ou Psaumes 23:1-3"><button type="button" class="btn sm ghost" data-a="vod-rm" title="Retirer">×</button></div></div>`;
+  async function appV() {
+    const c = await DB.getConfig();
+    const soc = c.social || {}, ban = c.banner || {}, vod = c.vod || {};
+    const hour = Number.isFinite(+c.dayStartHour) ? +c.dayStartHour : 0;
+    const rows = Object.entries(vod).sort((a, b) => a[0].localeCompare(b[0])).filter(([d]) => d >= today().slice(0, 8) + "01" || d >= today());
+    const box = "background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;max-width:720px;margin-bottom:18px";
+    return head("Administration", "Réglages de l'application", "Ce que vous changez ici s'applique à tous les téléphones dans les minutes qui suivent.")
+      + `<form data-f="config">
+      <div style="${box}"><h2 class="sec" style="margin-top:0">📖 Verset du jour</h2>
+        <label class="field"><span>Le nouveau jour commence à <i>verset, lecture du jour et plan changent à cette heure</i></span>
+          <select class="in" name="hour" style="max-width:220px">${Array.from({ length: 13 }, (_, h) => `<option value="${h}" ${h === hour ? "selected" : ""}>${h === 0 ? "Minuit (00h00)" : String(h).padStart(2, "0") + "h00"}</option>`).join("")}</select></label>
+        <div class="field"><span>Versets choisis par l'église <i>les autres jours suivent le guide de lecture 2027</i></span>
+          <div id="vodrows">${rows.map(([d, r]) => vodRow(d, r)).join("") || ""}</div>
+          <button type="button" class="btn sm ghost" data-a="vod-add" style="margin-top:8px">＋ Programmer un verset</button></div></div>
+      <div style="${box}"><h2 class="sec" style="margin-top:0">📣 Bandeau sur l'accueil</h2>
+        <label class="check"><input type="checkbox" name="banOn" ${ban.on ? "checked" : ""}><span>Afficher un message en haut de l'accueil<small>Ex. « Culte spécial ce dimanche à 9h » ou « Joyeux Noël ».</small></span></label>
+        <label class="field"><span>Message</span><input class="in" name="banText" maxlength="160" value="${esc(ban.text || "")}"></label>
+        <label class="field"><span>Lien <i>facultatif</i></span><input class="in" type="url" name="banLink" value="${esc(ban.link || "")}" placeholder="https://"></label></div>
+      <div style="${box}"><h2 class="sec" style="margin-top:0">🌐 Réseaux sociaux <span class="hint">(« Nous suivre »)</span></h2>
+        ${SOC.map(([k, l, def]) => `<label class="field"><span>${l} <i>laisser vide pour masquer</i></span><input class="in" type="url" name="s_${k}" value="${esc(soc[k] !== undefined ? soc[k] : def)}" placeholder="https://"></label>`).join("")}</div>
+      <div style="max-width:720px;display:flex;justify-content:flex-end;gap:10px"><span class="hint" style="align-self:center">${c.updatedBy ? "Dernière modification : " + esc(c.updatedBy) : ""}</span><button class="btn gold">Enregistrer les réglages</button></div>
+      </form>`;
+  }
+  async function saveConfig(f) {
+    const vod = {};
+    $$(".vodrow", f).forEach(r => { const d = $('[name="vd"]', r).value, v = $('[name="vr"]', r).value.trim(); if (d && v) vod[d] = v; });
+    const prev = await DB.getConfig();
+    Object.entries(prev.vod || {}).forEach(([d, v]) => { if (d < today() && !(d in vod)) vod[d] = v; });
+    const social = {}; SOC.forEach(([k]) => social[k] = f["s_" + k].value.trim());
+    const c = { dayStartHour: +f.hour.value, vod, banner: { on: f.banOn.checked, text: f.banText.value.trim(), link: f.banLink.value.trim() }, social };
+    const btn = $("button.gold", f); btn.disabled = true;
+    try { await DB.setConfig(c, me); toast("Réglages enregistrés · visibles dans l'application d'ici quelques minutes"); render(); }
+    catch (e) { toast("Erreur : " + (e.message || e)); btn.disabled = false; }
+  }
+
   /* ───────── Événements ───────── */
   document.addEventListener("click", async ev => {
     const t = ev.target;
+    if (t.closest('[data-a="vod-add"]')) { $("#vodrows").insertAdjacentHTML("beforeend", vodRow(today(), "")); return; }
+    if (t.closest('[data-a="vod-rm"]')) { t.closest(".vodrow").remove(); return; }
     const go = t.closest("[data-go]"); if (go) { view = go.dataset.go; location.hash = view; render(); window.scrollTo(0, 0); return; }
     const nw = t.closest("[data-new]"); if (nw) return openForm(nw.dataset.new);
     const ed = t.closest("[data-edit]"); if (ed) return openForm(ed.dataset.t, ed.dataset.edit);
@@ -415,6 +460,7 @@
     const f = ev.target; const k = f.dataset.f;
     if (k === "login") { try { await DB.email(f.e.value.trim(), f.p.value); } catch (e) { toast(/wrong-password|invalid-credential|invalid-login/.test(e.code || "") ? "E-mail ou mot de passe incorrect." : /weak-password/.test(e.code || "") ? "Mot de passe trop court (6 caractères minimum)." : /invalid-email/.test(e.code || "") ? "Adresse e-mail invalide." : e.message); } }
     if (k === "item") saveForm(f);
+    if (k === "config") saveConfig(f);
     if (k === "notif") { await DB.queue({ title: f.title.value.trim(), body: f.body.value.trim(), url: f.url.value, image: "" }, me); toast("Notification programmée · envoi dans quelques minutes"); render(); }
     if (k === "addrole") {
       const u = await DB.findUser(f.email.value);

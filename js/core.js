@@ -65,7 +65,9 @@
     en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
   };
   window.planEntry = (m, d, plan = S.plan) => (GUIDE[plan][m] || [])[d - 1] || null;
-  window.todayMD = (date = new Date()) => {
+  /* Heure de début du « jour » choisie dans le tableau de bord (0 = minuit) */
+  window.appNow = () => new Date(Date.now() - ((+(window.APP_SETTINGS || {}).dayStartHour) || 0) * 36e5);
+  window.todayMD = (date = appNow()) => {
     let m = date.getMonth(), d = date.getDate();
     if (m === 1 && d === 29) d = 28;
     return { m, d };
@@ -78,6 +80,9 @@
     return e.p.map(([b, chs]) => bookName(b, lang) + " " + ranges(chs)).join(" · ");
   };
   window.verseOfDay = (m, d) => {
+    /* Verset programmé par l'église dans le tableau de bord */
+    const ov = (window.APP_SETTINGS || {}).vod;
+    if (ov) { const key = `${appNow().getFullYear()}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`; const r = ov[key] && parseRef(ov[key]); if (r) return r; }
     const e = planEntry(m, d, "fr");
     if (e && e.v) return parseRef(e.v);
     // jour de rattrapage : verset clé du livre en cours
@@ -218,7 +223,7 @@
     async ring(test) {
       if (this.open) return;
       this.open = true;
-      const now = new Date();
+      const now = appNow();
       const { m, d } = todayMD(now);
       const vref = verseOfDay(m, d);
       const e = planEntry(m, d);
@@ -228,7 +233,7 @@
       el.innerHTML = `
         <div class="al-top">
           <div class="lbl">${esc(t("alarm"))}</div>
-          <div class="clock">${now.toTimeString().slice(0, 5)}</div>
+          <div class="clock">${new Date().toTimeString().slice(0, 5)}</div>
           <div class="hi">${esc(t("good_morning"))}${S.name ? ", " + esc(S.name.split(" ")[0]) : ""}</div>
         </div>
         <div class="mid">

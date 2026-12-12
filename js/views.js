@@ -34,7 +34,7 @@
 
   /* ───────────────────────── Accueil ───────────────────────── */
   V.today = () => {
-    const now = new Date();
+    const now = appNow();
     const { m, d } = todayMD(now);
     const e = planEntry(m, d);
     const vref = verseOfDay(m, d);
@@ -58,6 +58,7 @@
       </div>
     </section>
     <div class="page enter home">
+      ${(() => { const bn = (window.APP_SETTINGS || {}).banner; if (!bn || !bn.on || !bn.text) return ""; const tag = bn.link ? `a href="${esc(bn.link)}" target="_blank" rel="noopener"` : "div"; return `<${tag} class="banner">${icon("megaphone", "xs")}<span>${esc(bn.text)}</span>${bn.link ? icon("right", "xs") : ""}</${bn.link ? "a" : "div"}>`; })()}
       <section class="vod" aria-label="${esc(t("verse_of_day"))}">
         <div class="lbl">${esc(t("verse_of_day"))}</div>
         <blockquote id="vod-text"><span class="skeleton"></span><span class="skeleton" style="width:70%"></span></blockquote>
@@ -332,7 +333,7 @@
 
   /* ───────────────────────── Plan ───────────────────────── */
   V.plan = (q) => {
-    const now = new Date();
+    const now = appNow();
     const cur = todayMD(now);
     const sel = +(new URLSearchParams(q || "").get("m") ?? cur.m);
     const days = GUIDE[S.plan][sel];

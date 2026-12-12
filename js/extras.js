@@ -10,7 +10,7 @@
     async load(force) {
       if (!force && cache && Date.now() - (cache._at || 0) < 10 * 60 * 1000) return cache;
       try {
-        const r = await fetch("data/feed.json?t=" + Math.floor(Date.now() / 600000), { cache: "no-store" });
+        const r = await (window.tfetch || fetch)("data/feed.json?t=" + Math.floor(Date.now() / 600000), { cache: "no-store" });
         if (!r.ok) throw 0;
         const j = await r.json();
         if (!j.videos || !j.videos.length) throw 0;

@@ -18,6 +18,37 @@
   const decMap = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, dec(v)]));
   const base = () => `https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents`;
 
+  /* Réseau lent ou absent : on n'attend jamais plus de quelques secondes */
+  window.tfetch = (url, opt = {}, ms = 6000) => {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+    return fetch(url, { ...opt, signal: ac.signal }).finally(() => clearTimeout(t));
+  };
+
+  /* ---------- Réglages de l'application (tableau de bord › Réglages de l'app) ---------- */
+  const SKEY = "philapp:settings";
+  const DEF_SOCIAL = window.CHURCH ? { ...CHURCH.social } : {};
+  function applySettings(s) {
+    window.APP_SETTINGS = s || {};
+    if (window.CHURCH && s && s.social) Object.entries(s.social).forEach(([k, v]) => { if (typeof v === "string") CHURCH.social[k] = v || ""; });
+    else if (window.CHURCH) Object.assign(CHURCH.social, DEF_SOCIAL);
+  }
+  let settings = null;
+  try { settings = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch (e) {}
+  applySettings(settings && settings.data);
+  async function loadSettings(force) {
+    if (!FB) return false;
+    if (!force && settings && Date.now() - (settings.at || 0) < 10 * 60 * 1000) return false;
+    try {
+      const r = await tfetch(`${base()}/config/app?key=${FB.apiKey}`);
+      if (r.status === 404) { settings = { at: Date.now(), data: {} }; }
+      else { if (!r.ok) throw 0; const j = await r.json(); settings = { at: Date.now(), data: decMap(j.fields || {}) }; }
+      const before = JSON.stringify(window.APP_SETTINGS || {});
+      applySettings(settings.data);
+      try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) {}
+      return JSON.stringify(window.APP_SETTINGS) !== before;
+    } catch (e) { return false; }
+  }
+
   window.Cloud = {
     enabled: !!FB,
     all() { return (cache && cache.items) || []; },
@@ -32,9 +63,10 @@
     },
     async load(force) {
       if (!FB) return this.all();
+      loadSettings(force).then(ch => { if (ch && /^#?\/?$/.test(location.hash) && !document.querySelector(".sheet.open, .audiobar")) window.dispatchEvent(new HashChangeEvent("hashchange")); });
       if (!force && cache && Date.now() - (cache.at || 0) < 5 * 60 * 1000) return this.all();
       try {
-        const r = await fetch(`${base()}:runQuery?key=${FB.apiKey}`, {
+        const r = await tfetch(`${base()}:runQuery?key=${FB.apiKey}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "content" }], where: { fieldFilter: { field: { fieldPath: "published" }, op: "EQUAL", value: { booleanValue: true } } }, limit: 400 } })
         });

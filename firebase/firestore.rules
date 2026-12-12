@@ -31,6 +31,11 @@ service cloud.firestore {
       allow create: if isEditor() && request.resource.data.sent == false;
       allow update, delete: if isSuper();
     }
+    // Réglages de l'application (verset du jour, bandeau, réseaux) : lus par tous, modifiés par le super admin
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isSuper();
+    }
     // Téléphones abonnés aux notifications
     match /tokens/{token} {
       allow create, update: if request.resource.data.keys().hasOnly(["lang", "uid", "createdAt", "ua"]);

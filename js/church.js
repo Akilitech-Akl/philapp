@@ -47,7 +47,7 @@ window.CHURCH = {
     instagram: "https://www.instagram.com/cmplubumbashi",
     x: "https://x.com/cmplubumbashi",
     tiktok: "",
-    whatsappChannel: "",
+    whatsappChannel: "https://whatsapp.com/channel/0029VaChOC43WHTgxDDnhm1c",
     website: ""
   },
   parent: {

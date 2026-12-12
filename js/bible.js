@@ -62,7 +62,7 @@
     const key = `${ver}/${b}/${c}`;
     const cached = await get("ch", key);
     if (cached) return cached;
-    const r = await fetch(`${API}/get-chapter/${ver}/${b}/${c}/`);
+    const r = await (window.tfetch || fetch)(`${API}/get-chapter/${ver}/${b}/${c}/`, {}, 10000);
     if (!r.ok) throw new Error("http " + r.status);
     const j = await r.json();
     const out = j.map(x => ({ v: x.verse, t: x.text }));

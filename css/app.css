@@ -838,3 +838,10 @@ footer.partners .pg { opacity: 1; }
 .admin-link { display: flex; align-items: center; gap: .8rem; margin-top: 12px; padding: .8rem .9rem; }
 .admin-link .t { flex: 1; } .admin-link b { display: block; font-size: .86rem; } .admin-link .t span { font-size: .72rem; color: var(--muted); }
 .tabs button { font-size: .74rem; gap: 4px; padding: 0 4px; }
+/* Bandeau d'accueil (Réglages de l'app) */
+.banner { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 11px 14px; border-radius: 14px; background: color-mix(in srgb, var(--gold, #C8963E) 14%, var(--surface, #fff)); color: var(--ink, #2A1A12); font-size: 13.5px; line-height: 1.35; text-decoration: none; border: 1px solid color-mix(in srgb, var(--gold, #C8963E) 30%, transparent); }
+.banner span { flex: 1; }
+.banner svg { flex: none; }
+/* Hors ligne */
+.offline-pill { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); z-index: 60; background: #2A1A12; color: #fff; font-size: 12px; padding: 6px 12px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; transition: opacity .3s; }
+.offline-pill[hidden] { display: block; opacity: 0; }
