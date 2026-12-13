@@ -74,6 +74,41 @@
           task.on("state_changed", s => onP && onP(s.bytesTransferred / s.totalBytes), rej, async () => res(await task.snapshot.ref.getDownloadURL()));
         });
       },
+      /* Images → Google Drive du compte connecté (dossier « Philapp — Images », visible par lien) */
+      driveReady() { const t = JSON.parse(sessionStorage.getItem("philapp:drive-tok") || "null"); return t && t.exp > Date.now() ? t.tok : ""; },
+      async driveConnect() {
+        const p = new firebase.auth.GoogleAuthProvider(); p.addScope("https://www.googleapis.com/auth/drive.file");
+        let res;
+        try { res = await auth.currentUser.reauthenticateWithPopup(p); }
+        catch (e) { if (/user-mismatch|no-such-provider|provider/.test(e.code || "")) throw new Error("Connectez-vous au tableau de bord avec votre compte Google pour utiliser Google Drive."); throw e; }
+        const tok = res.credential && res.credential.accessToken; if (!tok) throw new Error("Autorisation Google Drive refusée.");
+        sessionStorage.setItem("philapp:drive-tok", JSON.stringify({ tok, exp: Date.now() + 50 * 60e3 })); return tok;
+      },
+      async uploadImage(file, name, onP) {
+        const tok = this.driveReady(); if (!tok) throw new Error("drive-auth");
+        const H = { Authorization: "Bearer " + tok };
+        const expired = () => { sessionStorage.removeItem("philapp:drive-tok"); return new Error("drive-auth"); };
+        let folder = localStorage.getItem("philapp:drive-img-folder");
+        if (folder) { const r = await fetch(`https://www.googleapis.com/drive/v3/files/${folder}?fields=trashed`, { headers: H }); if (r.status === 401) throw expired(); if (!r.ok || (await r.json()).trashed) folder = ""; }
+        if (!folder) {
+          const r = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ name: "Philapp — Images", mimeType: "application/vnd.google-apps.folder" }) });
+          if (r.status === 401) throw expired();
+          folder = (await r.json()).id; localStorage.setItem("philapp:drive-img-folder", folder);
+        }
+        const fd = new FormData();
+        fd.append("metadata", new Blob([JSON.stringify({ name, parents: [folder] })], { type: "application/json" }));
+        fd.append("file", file);
+        const id = await new Promise((res, rej) => {
+          const x = new XMLHttpRequest(); x.open("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id");
+          x.setRequestHeader("Authorization", "Bearer " + tok);
+          x.upload.onprogress = e => e.lengthComputable && onP && onP(e.loaded / e.total);
+          x.onload = () => { if (x.status === 401) return rej(expired()); try { const j = JSON.parse(x.responseText); j.id ? res(j.id) : rej(new Error((j.error && j.error.message) || "Google Drive")); } catch (e) { rej(e); } };
+          x.onerror = () => rej(new Error("Connexion impossible à Google Drive")); x.send(fd);
+        });
+        const pr = await fetch(`https://www.googleapis.com/drive/v3/files/${id}/permissions`, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ role: "reader", type: "anyone" }) });
+        if (!pr.ok) throw new Error("Impossible de rendre l'image visible (partage Google Drive refusé).");
+        return `https://lh3.googleusercontent.com/d/${id}`;
+      },
       async users() { const s = await db.collection("users").get(); return s.docs.map(d => ({ id: d.id, ...d.data() })); },
       async tokens() { const s = await db.collection("tokens").get(); return s.size; },
       async roles() { const s = await db.collection("roles").get(); return s.docs.map(d => ({ id: d.id, ...d.data() })); },
@@ -113,6 +148,7 @@
       async counts() { const c = {}; D.content.forEach(x => { c[x.type] = (c[x.type] || 0) + 1; }); return c; },
       async save(it) { if (it.id) D.content = D.content.map(x => x.id === it.id ? { ...x, ...it } : x); else { it = { ...it, id: "d" + Date.now() }; D.content.push(it); } put(); return it.id; },
       async remove(id) { D.content = D.content.filter(x => x.id !== id); put(); },
+      driveReady() { return "demo"; }, async driveConnect() { return "demo"; }, uploadImage(file, name, onP) { return this.upload(file, name, onP); },
       upload(file, path, onP) { return new Promise(res => { let p = 0; const t = setInterval(() => { p += .25; onP && onP(Math.min(p, 1)); if (p >= 1) { clearInterval(t); res(URL.createObjectURL(file)); } }, 120); }); },
       async users() { return D.users; },
       async tokens() { return 3; },
@@ -297,7 +333,9 @@
       if (kind === "audio" && file.size > 80 * 1024 * 1024) return toast("Fichier trop lourd (80 Mo maximum).");
       const bar = $(".bar i", box); const btn = $("[data-save]", form); btn.disabled = true;
       try {
-        const url = await DB.upload(file, `media/${type}/${Date.now()}-${slug(file.name.replace(/\.[^.]+$/, ""))}.${kind === "image" ? "jpg" : (file.name.split(".").pop() || "mp3").toLowerCase()}`, p => bar.style.width = Math.round(p * 100) + "%");
+        const fname = `${Date.now()}-${slug(file.name.replace(/\.[^.]+$/, ""))}.${kind === "image" ? "jpg" : (file.name.split(".").pop() || "mp3").toLowerCase()}`;
+        const onP = p => bar.style.width = Math.round(p * 100) + "%";
+        const url = kind === "image" ? await DB.uploadImage(file, fname, onP) : await DB.upload(file, `media/${type}/${fname}`, onP);
         form.querySelector(`input[name="${name}"]`).value = url;
         const pv = $(".pv", box), t = $(".t", box);
         if (kind === "image") { pv.style.backgroundImage = `url('${url}')`; pv.textContent = ""; t.firstChild.textContent = file.name; }
@@ -306,10 +344,15 @@
           const a = $("audio", t); a.onloadedmetadata = () => { const d = Math.round(a.duration); const dur = form.querySelector('input[name="duration"]'); if (dur && d) dur.value = `${Math.floor(d / 60)} min${d % 60 ? " " + String(d % 60).padStart(2, "0") : ""}`; };
         }
         toast("Fichier envoyé");
-      } catch (e) { toast(/storage|bucket|unauthorized|billing|404/i.test(String(e.code || e.message)) ? "Envoi de fichiers indisponible (Storage non activé) : collez un lien direct à la place." : "Échec de l'envoi : " + (e.message || e)); }
+      } catch (e) { inp.value = ""; toast(e.message === "drive-auth" ? "Reconnectez Google Drive, puis choisissez l'image à nouveau." : kind === "audio" && /storage|bucket|unauthorized|billing|404/i.test(String(e.code || e.message)) ? "L'envoi de fichiers audio sera disponible après l'activation de l'offre Blaze. En attendant, collez un lien direct (.mp3)." : "Échec de l'envoi : " + (e.message || e)); }
       btn.disabled = false;
     });
-    form.addEventListener("click", ev => { const r = ev.target.closest("[data-rm]"); if (r) { photos.splice(+r.dataset.rm, 1); drawThumbs(); } });
+    form.addEventListener("click", async ev => {
+      const r = ev.target.closest("[data-rm]"); if (r) { photos.splice(+r.dataset.rm, 1); drawThumbs(); return; }
+      const lab = ev.target.closest("label"); const fi = lab && lab.querySelector("input[type=file]"); if (!fi) return;
+      if (/^audio/.test(fi.accept) && !DB.demo) { ev.preventDefault(); return toast("L'envoi de fichiers audio sera disponible après l'activation de l'offre Blaze. En attendant, collez un lien direct (.mp3) dans le champ en dessous."); }
+      if (/^image/.test(fi.accept) && !DB.driveReady()) { ev.preventDefault(); try { await DB.driveConnect(); toast("Google Drive connecté ✓ Choisissez maintenant votre image."); } catch (e) { toast(/popup-closed|cancelled/.test(e.code || "") ? "Connexion à Google Drive annulée." : (e.message || String(e))); } }
+    });
   }
   function drawThumbs() { const el = $("#thumbs"); if (el) el.innerHTML = photos.map((p, i) => `<div style="background-image:url('${esc(p.thumb || p.src)}')"><button type="button" data-rm="${i}">×</button></div>`).join(""); }
   async function addPhotos(files, form) {
@@ -317,12 +360,12 @@
     const stamp = Date.now();
     for (let i = 0; i < files.length; i++) {
       try {
-        const big = await shrink(files[i], 1600, .82), small = await shrink(files[i], 480, .78);
+        const big = await shrink(files[i], 1600, .82);
         const nm = `${stamp}-${String(photos.length + 1).padStart(3, "0")}`;
-        const src = await DB.upload(big, `media/album/${nm}.jpg`);
-        const thumb = await DB.upload(small, `media/album/t/${nm}.jpg`);
+        const src = await DB.uploadImage(big, `album-${nm}.jpg`);
+        const thumb = DB.demo ? src : src + "=w480";
         photos.push({ src, thumb }); drawThumbs();
-      } catch (e) { toast("Une photo n'a pas pu être envoyée"); }
+      } catch (e) { toast(e.message === "drive-auth" ? "Reconnectez Google Drive, puis ajoutez les photos à nouveau." : "Une photo n'a pas pu être envoyée : " + (e.message || e)); if (e.message === "drive-auth") break; }
       $("i", bar).style.width = Math.round((i + 1) / files.length * 100) + "%";
     }
     btn.disabled = false; setTimeout(() => { bar.style.display = "none"; }, 800);

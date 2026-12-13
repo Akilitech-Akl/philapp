@@ -491,6 +491,7 @@
     const a = ev.target.dataset.act; const el = ev.target;
     if (a === "alarm-time") { S.alarm.time = el.value; S.alarm.lastFired = ""; save(); if (S.alarm.on) toast(t("alarm_saved", { t: el.value })); }
     if (a === "alarm-on") { S.alarm.on = el.checked; save(); if (el.checked) { toast(t("alarm_saved", { t: S.alarm.time })); if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } }
+    if (a === "push-on") A["push-on"](el);
     if (a === "alarm-sound") { S.alarm.sound = el.checked; save(); }
     if (a === "alarm-voice") { S.alarm.voice = el.checked; save(); }
     if (a === "strong") { S.showStrong = el.checked; save(); }
