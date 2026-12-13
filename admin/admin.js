@@ -210,17 +210,46 @@
     return out;
   };
   const ROLE_LABEL = { super: "Super administrateur", editor: "Éditeur", secretary: "Secrétariat des pasteurs", cenacle: "Responsable du Cénacle" };
+  /* Icônes (traits fins, s'adaptent au thème clair / sombre) */
+  const ICP = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+    announce: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6l-5 4H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+    podcast: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
+    song: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+    album: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+    notify: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    rdv: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/>',
+    dispo: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    questions: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.2 2.4c-.5.2-.8.6-.8 1.1v.4"/><path d="M12 16.2h.01"/>',
+    cnrdv: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+    users: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0"/><path d="M15 10h3M15 14h3"/>',
+    team: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    app: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M8 8l-4 4 4 4"/><path d="M4 12h11"/>',
+    ext: '<path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>'
+  };
+  const ic = (k, cls = "") => ICP[k] ? `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[k]}</svg>` : "";
+  const theme = () => document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  function setTheme(t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("philapp:admin-theme", t); } catch (e) {} const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#0F0D0B" : "#F6F3EE"; document.querySelectorAll("[data-a=theme]").forEach(b => { b.innerHTML = ic(t === "dark" ? "sun" : "moon") + `<span>${t === "dark" ? "Mode clair" : "Mode sombre"}</span>`; }); }
+  const themeBtn = () => `<button class="theme-btn" data-a="theme" title="Changer entre clair et sombre">${ic(theme() === "dark" ? "sun" : "moon")}<span>${theme() === "dark" ? "Mode clair" : "Mode sombre"}</span></button>`;
   function shell(inner) {
+    const ini = ((me.name || "").replace(/[^\p{L}\s]/gu, "").trim() || "?").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
     $("#app").innerHTML = `<div class="shell">
-      <aside class="side"><div class="brand">Philapp<small>Tableau de bord${DB.demo ? " · démo" : ""}</small></div>
-        <nav>${navItems().map(n => typeof n === "string" ? `<div class="sep">${n}</div>` : `<button class="${view === n[0] ? "on" : ""}" data-go="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("")}</nav>
-        <div class="me"><b>${esc(me.name)}</b><span>${ROLE_LABEL[me.role] || me.role}</span><br><button data-a="logout">Se déconnecter</button> <a href="../" target="_blank" style="font-size:12px;margin-left:6px;color:#D4A24C">Voir l'app ↗</a></div>
+      <aside class="side">
+        <div class="brand-row"><div class="brand"><span class="logo">P</span><div>Philapp<small>Tableau de bord${DB.demo ? " · démo" : ""}</small></div></div>${themeBtn()}</div>
+        <nav>${navItems().map(n => typeof n === "string" ? `<div class="sep">${n}</div>` : `<button class="${view === n[0] ? "on" : ""}" data-go="${n[0]}">${ic(n[0]) || `<span>${n[1]}</span>`}<em>${n[2]}</em></button>`).join("")}</nav>
+        <div class="me"><div class="av">${esc(ini)}</div><div class="who"><b>${esc(me.name)}</b><span>${ROLE_LABEL[me.role] || me.role}</span></div>
+          <div class="me-acts"><a href="../" target="_blank" rel="noopener" title="Voir l'application">${ic("ext")}</a><button data-a="logout" title="Se déconnecter">${ic("logout")}</button></div></div>
       </aside>
       <main class="main" id="main">${inner}</main>
-      <a class="fab-app" href="../#/" title="Retour à l'application">📖 <span>Retour à l'app</span></a></div>`;
+      <a class="fab-app" href="../#/" title="Retour à l'application">${ic("book")} <span>Retour à l'app</span></a></div>`;
   }
-  const head = (lbl, title, sub, right = "") => `<div class="head"><div class="grow"><div class="lbl">${lbl}</div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>${right}</div>`;
 
+  const head = (lbl, title, sub, right = "") => `<div class="head"><div class="grow"><div class="lbl">${lbl}</div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>${right}</div>`;
   async function render() {
     if (!me.role) return;
     if (!allowed(view)) view = (navItems().find(n => Array.isArray(n)) || ["home"])[0];
@@ -242,12 +271,12 @@
     const h = new Date().getHours();
     return head("Philapp · CMP Lubumbashi", `${h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"}, ${esc(me.name.split(" ")[0] || "")}`, "Ce que vous publiez ici apparaît dans l'application en quelques minutes. Les vidéos YouTube continuent d'arriver toutes seules.")
       + `<div class="stats">
-        ${users ? `<button class="stat link" data-go="users"><b>${users.length}</b><span>inscrits${week ? ` · +${week} cette semaine` : ""}</span></button>
-        <div class="stat"><b>${toks}</b><span>téléphones abonnés aux notifications</span></div>` : ""}
-        ${Object.entries(TYPES).map(([k, t]) => `<button class="stat link" data-go="${k}"><b>${c[k] || 0}</b><span>${t.label.toLowerCase()}</span></button>`).join("")}
+        ${users ? `<button class="stat link" data-go="users"><i class="si">${ic("users")}</i><b>${users.length}</b><span>inscrits${week ? ` · +${week} cette semaine` : ""}</span></button>
+        <div class="stat"><i class="si">${ic("notify")}</i><b>${toks}</b><span>téléphones abonnés aux notifications</span></div>` : ""}
+        ${Object.entries(TYPES).map(([k, t]) => `<button class="stat link" data-go="${k}"><i class="si">${ic(k)}</i><b>${c[k] || 0}</b><span>${t.label.toLowerCase()}</span></button>`).join("")}
       </div>
-      <div class="quick">${Object.entries(TYPES).map(([k, t]) => `<button class="btn ${k === "announce" ? "gold" : "ghost"}" data-new="${k}">${t.icon} ${NEWL[k]}</button>`).join("")}
-        <button class="btn ghost" data-go="notify">🔔 Envoyer une notification</button></div>`
+      <div class="quick">${Object.entries(TYPES).map(([k, t]) => `<button class="btn ${k === "announce" ? "gold" : "ghost"}" data-new="${k}">${ic(k)} ${NEWL[k]}</button>`).join("")}
+        <button class="btn ghost" data-go="notify">${ic("notify")} Envoyer une notification</button></div>`
       + (isSuper() && window.STAFF_HOME ? await STAFF_HOME() : "");
   }
 
@@ -261,7 +290,7 @@
         const cover = x.image || (x.photos && x.photos[0] && (x.photos[0].thumb || x.photos[0].src)) || "";
         const meta = type === "announce" ? [x.eventDate ? "📅 " + fmtD(x.eventDate) + (x.eventTime ? " · " + x.eventTime : "") : "", x.place].filter(Boolean).join(" · ")
           : type === "album" ? `${(x.photos || []).length} photos · ${fmtD(x.date)}` : [x.speaker || x.artist, x.duration, fmtD(x.date)].filter(Boolean).join(" · ");
-        return `<div class="item"><div class="cv" style="${cover ? `background-image:url('${esc(cover)}')` : ""}">${cover ? "" : T.icon}</div>
+        return `<div class="item"><div class="cv" style="${cover ? `background-image:url('${esc(cover)}')` : ""}">${cover ? "" : ic(type)}</div>
           <div class="t"><b>${esc(x.title)}${x.published ? `<span class="pill">En ligne</span>` : `<span class="pill off">Brouillon</span>`}${x.pinned ? `<span class="pill gold">Épinglé</span>` : ""}</b><span>${esc(meta)}</span>${x.createdByName ? `<span>Ajouté par ${esc(x.createdByName)}</span>` : ""}</div>
           <div class="acts"><button class="btn sm ghost" data-edit="${x.id}" data-t="${type}">Modifier</button><button class="btn sm ghost" data-pub="${x.id}" data-t="${type}" data-v="${x.published ? 0 : 1}">${x.published ? "Retirer" : "Publier"}</button><button class="btn sm bad" data-del="${x.id}" data-t="${type}">Supprimer</button></div></div>`;
       }).join("")}</div>` : `<div class="empty"><b>Aucun${type === "announce" ? "e" : ""} ${T.one} pour l'instant</b>Cliquez sur « Ajouter » pour commencer.</div>`);
@@ -441,7 +470,7 @@
     const roles = await DB.roles();
     const lab = ROLE_LABEL;
     return head("Administration", "Équipe et accès", "Les personnes qui peuvent gérer l'application.")
-      + `<div class="notice" style="background:#F3EDE4;color:var(--ink-2)"><b>Super administrateur</b> : tout, y compris les inscrits et l'équipe. <b>Éditeur</b> (ex. département Technique) : annonces, podcasts, chants, photos et notifications, sans accès aux coordonnées des inscrits.<br><b>Secrétariat des pasteurs</b> : disponibilités et bios des pasteurs, rendez-vous. <b>Responsable du Cénacle</b> : questions sur la Bible et rencontres du Cénacle. Ni l'un ni l'autre ne voit la liste des inscrits.</div>
+      + `<div class="notice soft"><b>Super administrateur</b> : tout, y compris les inscrits et l'équipe. <b>Éditeur</b> (ex. département Technique) : annonces, podcasts, chants, photos et notifications, sans accès aux coordonnées des inscrits.<br><b>Secrétariat des pasteurs</b> : disponibilités et bios des pasteurs, rendez-vous. <b>Responsable du Cénacle</b> : questions sur la Bible et rencontres du Cénacle. Ni l'un ni l'autre ne voit la liste des inscrits.</div>
       <div class="list">${roles.map(r => `<div class="item"><div class="cv">${r.role === "super" ? "👑" : "🛠️"}</div><div class="t"><b>${esc(r.name || r.email || r.id)}</b><span>${esc(r.email || "")} · ${lab[r.role] || r.role}${r.dept ? " · " + esc(r.dept) : ""}</span></div>
         <div class="acts">${r.id === me.uid ? `<span class="pill off">Vous</span>` : `<select class="in" style="height:30px;width:auto;font-size:12px" data-role="${r.id}">${Object.entries(ROLE_LABEL).map(([k, l]) => `<option value="${k}" ${r.role === k ? "selected" : ""}>${l}</option>`).join("")}</select><button class="btn sm bad" data-unrole="${r.id}">Retirer</button>`}</div></div>`).join("")}</div>
       <h2 class="sec">Ajouter quelqu'un</h2>
@@ -508,6 +537,7 @@
     if (a === "close" || t.classList.contains("modal")) { $("#modal-root").innerHTML = ""; return; }
     if (a === "google") { try { await DB.google(); } catch (e) { toast(e.message); } }
     if (a === "logout") { await DB.logout(); }
+    if (a === "theme") setTheme(theme() === "dark" ? "light" : "dark");
     if (a === "csv") csv();
     if (a === "reset") { ev.preventDefault(); const e = $('[name="e"]')?.value; if (!e) return toast("Saisissez d'abord votre adresse e-mail."); try { await DB.reset(e); toast("Un e-mail de réinitialisation a été envoyé."); } catch (er) { toast(er.message); } }
   });

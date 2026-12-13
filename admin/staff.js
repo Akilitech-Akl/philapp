@@ -159,9 +159,9 @@
     const last = localStorage.getItem("philapp:last-backup");
     return `<h2 class="sec">Base de données et sauvegardes</h2>
       <div style="${box}">
-        ${warn ? `<div class="notice" style="margin:0 0 12px;background:#FBE3DA;color:#8A2E12"><b>⚠️ Attention : ${pct} % de l'espace gratuit est utilisé.</b> Pensez à faire une sauvegarde sur Google Drive puis à passer à l'offre Blaze de Firebase (paiement à l'usage) avant d'atteindre 100 %.</div>` : ""}
+        ${warn ? `<div class="notice bad" style="margin:0 0 12px"><b>⚠️ Attention : ${pct} % de l'espace gratuit est utilisé.</b> Pensez à faire une sauvegarde sur Google Drive puis à passer à l'offre Blaze de Firebase (paiement à l'usage) avant d'atteindre 100 %.</div>` : ""}
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>Espace utilisé (offre gratuite : 1 Go)</b><span class="hint">${pct != null ? `${pct} % · ${esc((u.mb || 0).toFixed ? u.mb.toFixed(1) : u.mb)} Mo · ${esc(u.docs || 0)} fiches · mesuré le ${esc(A().fmtDT(u.at))}` : "Première mesure dans les 24 heures"}</span></div>
-        <div class="gauge"><i style="width:${Math.min(100, pct || 0)}%;background:${warn ? "#C8643E" : "#3F8F5A"}"></i></div>
+        <div class="gauge"><i style="width:${Math.min(100, pct || 0)}%;background:${warn ? "var(--bad)" : "var(--ok)"}"></i></div>
         <p class="hint">Mesure automatique chaque jour. Au-delà de 80 %, vous recevez une notification sur votre téléphone.</p>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn gold" data-s="backup">☁️ Sauvegarder sur Google Drive</button>
           <span class="hint">${last ? "Dernière sauvegarde depuis cet ordinateur : " + esc(new Date(+last).toLocaleString("fr-FR")) : "Crée le dossier « Philapp — Sauvegardes » dans votre Drive : inscrits (Excel), rendez-vous, questions, contenus."}</span></div>
