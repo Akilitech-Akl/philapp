@@ -15,7 +15,7 @@
     [/^journal$/, "today", (m, q) => VIEWS.journal(q)],
     [/^note\/([\w-]+)$/, "today", (m, q) => VIEWS.note(m[1], q)],
     [/^media$/, "media", (m, q) => VIEWS.media(q), (m, q) => VIEWS.media.mount(q)],
-    [/^cenacle$/, "cenacle", () => VIEWS.cenacle()],
+    [/^cenacle$/, "cenacle", () => VIEWS.cenacle(), () => VIEWS.cenacle.mount && VIEWS.cenacle.mount()],
     [/^church$/, "church", () => VIEWS.church(), () => VIEWS.church.mount()],
     [/^settings$/, "church", () => VIEWS.settings(), () => VIEWS.settings.mount()],
     [/^versions$/, "church", () => VIEWS.versions(), () => VIEWS.versions.mount()],

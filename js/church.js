@@ -18,13 +18,13 @@ window.CHURCH = {
   },
   /* Photo : déposer l'image dans icons/pastors/ puis indiquer le chemin, ex. "icons/pastors/timothee.jpg" */
   pastors: [
-    { name: "Pasteur Timothée MBENGELA", role: { fr: "Pasteur titulaire", en: "Senior pastor" }, photo: "", lead: true },
-    { name: "Pasteure Tothy MBENGELA", role: { fr: "Pasteure · « Mes déclarations »", en: "Pastor · “My declarations”" }, photo: "icons/pastors/tothy.jpg" },
-    { name: "Pasteur Zachée KABONGO", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
-    { name: "Pasteur Henri-Fabrice BUKASA", role: { fr: "Pasteur · Le Cénacle", en: "Pastor · The Cenacle" }, photo: "" },
-    { name: "Pasteur Alliance NKULU", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
-    { name: "Pasteur Julio IMUANGA", role: { fr: "Pasteur", en: "Pastor" }, photo: "" },
-    { name: "Pasteur Samy", role: { fr: "Pasteur", en: "Pastor" }, photo: "" }
+    { name: "Pasteur Timothée MBENGELA", role: { fr: "", en: "" }, photo: "icons/pastors/timothee.jpg", lead: true },
+    { name: "Pasteure Tothy MBENGELA", role: { fr: "", en: "" }, photo: "icons/pastors/tothy.jpg" },
+    { name: "Pasteur Zachée KABONGO", role: { fr: "", en: "" }, photo: "icons/pastors/zachee.jpg" },
+    { name: "Pasteur Henri-Fabrice BUKASA", role: { fr: "", en: "" }, photo: "icons/pastors/henri-fabrice.jpg" },
+    { name: "Pasteur Alliance NKULU", role: { fr: "", en: "" }, photo: "icons/pastors/alliance.jpg" },
+    { name: "Pasteur Julio IMUANGA", role: { fr: "", en: "" }, photo: "icons/pastors/julio.jpg" },
+    { name: "Pasteur Samy MWALABA", role: { fr: "", en: "" }, photo: "icons/pastors/samy.jpg" }
   ],
   address: "17, avenue Nyangwe I, quartier Lido — Lubumbashi, RD Congo",
   mapsQuery: "Centre Missionnaire Philadelphie Lubumbashi Nyangwe Lido Golf",
@@ -104,7 +104,7 @@ window.CHURCH = {
     team: [
       { name: "Félicité KAJ KABELENGA", role: { fr: "Responsable du département", en: "Head of department" }, lead: true },
       { name: "Gloire-Costa KADIMA KONDOKO", role: { fr: "Responsable adjoint", en: "Deputy head" }, lead: true },
-      { name: "Pasteur Henri-Fabrice BUKASA", role: { fr: "Pasteur", en: "Pastor" } }
+      { name: "Pasteur Henri-Fabrice BUKASA", role: { fr: "Membre du Cénacle", en: "Cenacle member" } }
     ],
     members: ["Dieudonné LUKAKO", "Jacques MUTOMBO MBENDELA", "Lisa SULA", "Naomie KOKOPA", "Naomie MBINZ", "Philip NAWEJ KAYOMB", "Elvine ILUNGA", "Hurianne KAJ NAWEJ", "Olivier MBALA", "Grâce ZAÏNA"]
   },

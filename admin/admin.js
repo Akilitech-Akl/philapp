@@ -180,7 +180,8 @@
         <nav>${navItems().map(n => typeof n === "string" ? `<div class="sep">${n}</div>` : `<button class="${view === n[0] ? "on" : ""}" data-go="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("")}</nav>
         <div class="me"><b>${esc(me.name)}</b><span>${ROLE_LABEL[me.role] || me.role}</span><br><button data-a="logout">Se déconnecter</button> <a href="../" target="_blank" style="font-size:12px;margin-left:6px;color:#D4A24C">Voir l'app ↗</a></div>
       </aside>
-      <main class="main" id="main">${inner}</main></div>`;
+      <main class="main" id="main">${inner}</main>
+      <a class="fab-app" href="../#/" title="Retour à l'application">📖 <span>Retour à l'app</span></a></div>`;
   }
   const head = (lbl, title, sub, right = "") => `<div class="head"><div class="grow"><div class="lbl">${lbl}</div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>${right}</div>`;
 
