@@ -17,9 +17,9 @@
     { page: reading(), el: vis("#listen-btn"), t: tx("Écouter", "Listen"), p: tx("Ce casque lit le passage à voix haute, puis continue avec le chapitre suivant.", "The headphones read the passage aloud, then carry on with the next chapter.") },
     { page: reading(), el: vis("#reader .v"), slow: 1, t: tx("Toucher un verset", "Tap a verse"), p: tx("Touchez ce verset pour voir ce qu'on peut en faire.", "Tap this verse to see what you can do with it."), act: el => el.click() },
     { page: reading(), before: () => { if (!document.getElementById("selbar")) { const v = vis("#reader .v")(); if (v) v.click(); } }, el: vis("#selbar"), t: tx("Surligner et mémoriser", "Highlight and memorise"), p: tx("Une couleur pour surligner, « Mémoriser » pour l'apprendre, « Noter » pour écrire.", "A colour to highlight, “Memorise” to learn it, “Note” to write.") },
-    { page: reading(), el: vis("#thoughts .textarea"), member: 1, t: tx("Noter", "Write"), p: tx("Écrivez ici ce que Dieu vous dit. Votre note se range toute seule dans « Mes notes ».", "Write here what God is telling you. Your note is filed in “My notes” by itself.") },
+    { page: reading(), el: vis("#thoughts .textarea"), member: 1, t: tx("Noter", "Write"), p: tx("Écrivez ici ce que Dieu vous dit. Votre note se range toute seule dans « Mes notes », en bas de l'écran.", "Write here what God is telling you. Your note is filed by itself in “My notes”, at the bottom of the screen.") },
     { page: "#/plan", el: vis('.tabbar a[href="#/plan"], .rail a[href="#/plan"]'), t: tx("Suivre le plan", "Follow the plan"), p: tx("Touchez « Plan » pour voir les jours faits, les jours restants et le livre en cours.", "Tap “Plan” to see days done, days left and the current book.") },
-    { page: "#/plan", el: vis(".quick"), t: tx("Toujours en haut", "Always at the top"), p: tx("L'aide, l'église, vos notes, et votre compte avec les réglages.", "Help, the church, your notes, and your account with the settings.") },
+    { page: "#/plan", el: vis(".quick"), t: tx("Toujours en haut", "Always at the top"), p: tx("L'aide, l'église, et votre compte avec les réglages.", "Help, the church, and your account with the settings.") },
     { end: 1 }
   ].filter(s => !s.member || !Member.isGuest());   // les notes demandent un profil
 

@@ -2,6 +2,7 @@
 (function () {
   const app = document.getElementById("app");
   const NAV = [["today", "#/", "home"], ["bible", "#/bible", "book"], ["plan", "#/plan", "plan"], ["media", "#/media", "media"], ["cenacle", "#/cenacle", "users"], ["church", "#/church", "church"]];
+  const TABS = NAV.filter(n => n[0] !== "church").concat([["notes_title", "#/journal", "pen"]]);   // « Église » est dans la barre du haut
 
   const ROUTES = [
     [/^$|^today$/, "today", () => VIEWS.today(), () => VIEWS.today.mount()],
@@ -12,8 +13,8 @@
     [/^favorites$/, "bible", (m, q) => VIEWS.favorites(q), () => VIEWS.favorites.mount()],
     [/^plan$/, "plan", (m, q) => VIEWS.plan(q), (m, q) => VIEWS.plan.mount(q)],
     [/^book\/(\d+)$/, "plan", (m, q) => VIEWS.book(m[1], q), (m, q) => VIEWS.book.mount(m[1], q)],
-    [/^journal$/, "today", (m, q) => VIEWS.journal(q), () => VIEWS.journal.mount()],
-    [/^note\/([\w-]+)$/, "today", (m, q) => VIEWS.note(m[1], q), () => VIEWS.note.mount()],
+    [/^journal$/, "notes_title", (m, q) => VIEWS.journal(q), () => VIEWS.journal.mount()],
+    [/^note\/([\w-]+)$/, "notes_title", (m, q) => VIEWS.note(m[1], q), () => VIEWS.note.mount()],
     [/^media$/, "media", (m, q) => VIEWS.media(q), (m, q) => VIEWS.media.mount(q)],
     [/^cenacle$/, "cenacle", () => VIEWS.cenacle(), () => VIEWS.cenacle.mount && VIEWS.cenacle.mount()],
     [/^church$/, "church", () => VIEWS.church(), () => VIEWS.church.mount()],
@@ -26,18 +27,18 @@
   ];
 
   function shell(active, body) {
-    const i = Math.max(0, NAV.findIndex(n => n[0] === active));
+    const i = TABS.findIndex(n => n[0] === active);
     return `<div class="shell">
       <nav class="rail" aria-label="Navigation">
         <a class="brand" href="#/">${wordmark("sm")}<small>${esc(CHURCH.short)}</small></a>
         ${NAV.map(([k, h, ic]) => `<a href="${h}" class="nav ${active === k ? "on" : ""}">${icon(ic)}${esc(t(k))}</a>`).join("")}
         <span class="grow"></span>
-        <a href="#/journal" class="nav">${icon("pen")}${esc(t("notes_title"))}</a>
+        <a href="#/journal" class="nav ${active === "notes_title" ? "on" : ""}">${icon("pen")}${esc(t("notes_title"))}</a>
         <a href="#/settings" class="nav">${icon("settings")}${esc(t("settings"))}</a>
       </nav>
       <main class="main" id="view">${body}</main>
-      <nav class="tabbar" aria-label="Navigation"><span class="ind" id="tab-ind" style="transform:translateX(${(window.__lastTab ?? i) * 100}%)"></span>
-        ${NAV.map(([k, h, ic]) => `<a class="tab${active === k ? " on" : ""}" href="${h}">${icon(ic)}<span>${esc(t(k))}</span></a>`).join("")}
+      <nav class="tabbar" aria-label="Navigation"><span class="ind" id="tab-ind" style="transform:translateX(${Math.max(0, window.__lastTab ?? i) * 100}%)${i < 0 ? ";opacity:0" : ""}"></span>
+        ${TABS.map(([k, h, ic]) => `<a class="tab${active === k ? " on" : ""}" href="${h}">${icon(ic)}<span>${esc(t(k))}</span></a>`).join("")}
       </nav>
     </div>`;
   }
@@ -89,7 +90,7 @@
       if (!html) return;
       const paint = () => {
         app.innerHTML = tab === null ? html : shell(tab, html);
-        const i = NAV.findIndex(n => n[0] === tab);
+        const i = TABS.findIndex(n => n[0] === tab);
         if (i >= 0) { requestAnimationFrame(() => { const ind = document.getElementById("tab-ind"); if (ind) ind.style.transform = `translateX(${i * 100}%)`; }); window.__lastTab = i; }
         if (path !== lastPath) window.scrollTo(0, 0);
         lastPath = path;
