@@ -111,7 +111,7 @@
       </div>
       </div>
 
-      <h3 class="sect">${esc(tx("Choisir mon plan", "Choose my plan"))}</h3>
+      <h3 class="sect">${esc(tx("Choisir mon guide", "Choose my guide"))}</h3>
       <div class="plan-choice">
         ${["fr", "en"].map(p => `<button class="${S.plan === p ? "on" : ""}" aria-pressed="${S.plan === p}" data-act="set-plan" data-v="${p}"><b>${esc(t("plan_" + p))}</b><span>${esc(t(`plan_${p}_sub`))}</span><em class="tag" style="font-style:normal">${esc(t(`plan_${p}_tag`))}</em></button>`).join("")}
       </div>

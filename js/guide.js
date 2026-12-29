@@ -18,7 +18,7 @@
     { page: reading(), el: vis("#reader .v"), slow: 1, t: tx("Toucher un verset", "Tap a verse"), p: tx("Touchez ce verset pour voir ce qu'on peut en faire.", "Tap this verse to see what you can do with it."), act: el => el.click() },
     { page: reading(), before: () => { if (!document.getElementById("selbar")) { const v = vis("#reader .v")(); if (v) v.click(); } }, el: vis("#selbar"), t: tx("Surligner et mémoriser", "Highlight and memorise"), p: tx("Une couleur pour surligner, « Mémoriser » pour l'apprendre, « Noter » pour écrire.", "A colour to highlight, “Memorise” to learn it, “Note” to write.") },
     { page: reading(), el: vis("#thoughts .textarea"), member: 1, t: tx("Noter", "Write"), p: tx("Écrivez ici ce que Dieu vous dit. Votre note se range toute seule dans « Mes notes », en bas de l'écran.", "Write here what God is telling you. Your note is filed by itself in “My notes”, at the bottom of the screen.") },
-    { page: "#/plan", el: vis('.tabbar a[href="#/plan"], .rail a[href="#/plan"]'), t: tx("Suivre le plan", "Follow the plan"), p: tx("Touchez « Plan » pour voir les jours faits, les jours restants et le livre en cours.", "Tap “Plan” to see days done, days left and the current book.") },
+    { page: "#/plan", el: vis('.tabbar a[href="#/plan"], .rail a[href="#/plan"]'), t: tx("Suivre le guide de lecture", "Follow the reading guide"), p: tx("Touchez « Guide » pour voir les jours faits, les jours restants et le livre en cours.", "Tap “Guide” to see days done, days left and the current book.") },
     { page: "#/plan", el: vis(".quick"), t: tx("Toujours en haut", "Always at the top"), p: tx("L'aide, l'église, et votre compte avec les réglages.", "Help, the church, and your account with the settings.") },
     { end: 1 }
   ].filter(s => !s.member || !Member.isGuest());   // les notes demandent un profil
@@ -37,14 +37,14 @@
   function card(html) {
     let el = layer();
     if (!el) { el = document.createElement("div"); el.id = "tuto"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
-    el.className = "tuto"; el.setAttribute("aria-label", tx("Guide de départ", "Getting started")); el.innerHTML = `<div class="tuto-card enter">${html}</div>`;
+    el.className = "tuto"; el.setAttribute("aria-label", tx("Tutoriel", "Tutorial")); el.innerHTML = `<div class="tuto-card enter">${html}</div>`;
     el.querySelector("[data-g=next]")?.focus({ preventScroll: true });
   }
   const line = (ic, b, s) => `<li><span class="badge-ico gold">${icon(ic, "sm")}</span><span><b>${esc(b)}</b>${esc(s)}</span></li>`;
   function intro() {
     card(`<h2>${esc(tx("Bienvenue sur Philapp", "Welcome to Philapp"))}</h2>
       <ul class="tuto-list">
-        ${line("bookopen", tx("La Bible chaque jour", "The Bible every day"), tx("avec un plan clair pour l'année", "with a clear plan for the year"))}
+        ${line("bookopen", tx("La Bible chaque jour", "The Bible every day"), tx("avec un guide clair pour l'année", "with a clear guide for the year"))}
         ${line("headphones", tx("À lire ou à écouter", "Read or listen"), tx("à la maison comme en route", "at home or on the way"))}
         ${line("pen", tx("Vos notes bien rangées", "Your notes, well kept"), tx("à relire et à partager", "to read again and share"))}
         ${line("church", tx("Votre église tout près", "Your church close by"), tx("cultes, Cénacle et pasteurs", "services, Cenacle and pastors"))}
@@ -55,7 +55,7 @@
   function end() {
     card(`<div class="tuto-ico">${icon("check", "lg")}</div><h2>${esc(tx("À vous de jouer !", "Over to you!"))}</h2>
       <p>${esc(tx("Une astuce : dans la Bible et dans les onglets, glissez le doigt pour passer au suivant.", "One tip: in the Bible and in tabs, swipe to move to the next one."))}</p>
-      <p class="small muted">${esc(tx("Pour revoir ce guide : FAQ, ou Paramètres.", "To see this guide again: FAQ, or Settings."))}</p>
+      <p class="small muted">${esc(tx("Pour revoir ce tutoriel : FAQ, ou Paramètres.", "To see this tutorial again: FAQ, or Settings."))}</p>
       ${dots()}<button class="btn block" data-g="next">${esc(tx("Commencer", "Start"))}</button>`);
   }
 
