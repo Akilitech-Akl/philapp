@@ -21,12 +21,20 @@
   const shortDate = s => s ? fmtDate(new Date(s), { day: "numeric", month: "short" }) : "";
   const greet = () => { const h = new Date().getHours(); return h < 12 ? t("hello_m") : h < 18 ? t("hello_a") : t("hello_e"); };
 
+  /* Une vidéo est un simple lien : YouTube s'ouvre directement, sans lecteur dans l'application.
+     Seuls les fichiers audio (podcast, chants) se lisent ici. */
+  const ytUrl = id => "https://www.youtube.com/watch?v=" + encodeURIComponent(id);
+  window.ytUrl = ytUrl;
+  const media = (cls, x, inner) => x.yt
+    ? `<a class="${cls}" href="${ytUrl(x.yt)}" target="_blank" rel="noopener" data-yt="${esc(x.yt)}" aria-label="${esc(x.title)} · YouTube">${inner}</a>`
+    : `<button class="${cls}" data-act="play-audio" data-t="${esc(x.title)}" data-s="${esc(x.speaker || "")}" data-a="${esc(x.audio || "")}">${inner}</button>`;
+
   /* Carte vidéo */
   function vcard(x) {
-    return `<button class="vcard" data-act="play-video" data-yt="${esc(x.yt || "")}" data-t="${esc(x.title)}" data-s="${esc(x.speaker || "")}" data-d="${esc(x.date || "")}" data-a="${esc(x.audio || "")}">
+    return media("vcard", x, `
       <div class="th">${x.yt ? `<img loading="lazy" src="${thumb(x.yt)}" alt="">` : `<div style="position:absolute;inset:0;display:grid;place-items:center;background:var(--sun);color:#fff">${icon("headphones", "lg")}</div>`}
         <span class="play">${icon("play", "xs")}</span>${x.cat && t("mcats")[x.cat] ? `<span class="kind">${esc(t("mcats")[x.cat])}</span>` : ""}</div>
-      <b>${esc(x.title)}</b><span>${esc(x.speaker || "")}${x.date ? " · " + esc(shortDate(x.date)) : ""}</span></button>`;
+      <b>${esc(x.title)}</b><span>${esc([x.speaker, x.date && shortDate(x.date), x.yt && "YouTube"].filter(Boolean).join(" · "))}</span>`);
   }
   window.vcard = vcard;
 
@@ -344,9 +352,9 @@
     const list = all.filter(v => !cat || v.cat === cat);
     const top = list[0];
     return `
-      ${top ? `<div class="section" style="margin-top:1.25rem"><button class="feature" data-act="play-video" data-yt="${esc(top.yt)}" data-t="${esc(top.title)}" data-s="${esc(top.speaker || "")}" data-d="${esc(top.date || "")}">
+      ${top ? `<div class="section" style="margin-top:1.25rem">${media("feature", top, `
         <img src="${thumb(top.yt, true)}" data-fb="${thumb(top.yt)}" alt=""><span class="play">${icon("play")}</span>
-        <div class="cap"><div class="eyebrow">${Date.now() - new Date(top.date) < 36e5 * 30 ? '<span class="live-dot"></span>' : ""}${esc(t("latest_from"))} · ${esc(shortDate(top.date))}</div><b>${esc(top.title)}</b><span>${esc(top.speaker || "")}</span></div></button></div>` : ""}
+        <div class="cap"><div class="eyebrow">${Date.now() - new Date(top.date) < 36e5 * 30 ? '<span class="live-dot"></span>' : ""}${esc(t("latest_from"))} · ${esc(shortDate(top.date))}</div><b>${esc(top.title)}</b><span>${esc(top.speaker || "")}${top.speaker ? " · " : ""}${esc(t("on_youtube"))}</span></div>`)}</div>` : ""}
       <div class="chips" style="margin-top:1.25rem">
         <button class="chip${!cat ? " on" : ""}" data-go="#/media?tab=videos">${esc(t("all"))}</button>
         ${cats.map(k => `<button class="chip${cat === k ? " on" : ""}" data-go="#/media?tab=videos&c=${k}">${esc(t("mcats")[k])}</button>`).join("")}
@@ -364,9 +372,9 @@
         <div class="eyebrow">Podcast</div><h2>${esc(t("pod_title"))}</h2><p>${esc(t("pod_sub"))}</p></section>
       <div class="section" style="margin-top:1.25rem"><div class="pod-cats">${POD.map(([k, g, ic]) => `<button class="pod-cat ${g}${cat === k ? " on" : ""}" data-go="#/media?tab=podcast${cat === k ? "" : "&c=" + k}">${icon(ic, "sm")}<span><b>${esc(t("mcats")[k])}</b><br><span>${count(k) ? count(k) + (L() === "en" ? " episodes" : " épisodes") : esc(t("pod_cat_soon"))}</span></span></button>`).join("")}</div></div>
       <div class="section"><div class="section-head"><h2>${esc(cat ? t("mcats")[cat] : (L() === "en" ? "Episodes" : "Épisodes"))}</h2></div>
-        ${eps.length ? eps.map(x => `<button class="ep" data-act="play-video" data-yt="${esc(x.yt || "")}" data-a="${esc(x.audio || "")}" data-t="${esc(x.title)}" data-s="${esc(x.speaker || "")}" data-d="${esc(x.date || "")}">
+        ${eps.length ? eps.map(x => media("ep", x, `
           <span class="cv">${x.yt ? `<img loading="lazy" src="${thumb(x.yt)}" alt="">` : x.image ? `<img loading="lazy" src="${esc(x.image)}" alt="">` : icon("headphones")}</span>
-          <span class="t"><b>${esc(x.title)}</b><span>${esc(x.speaker || "")}${x.duration ? " · " + esc(x.duration) : ""}</span></span><span class="pl">${icon("play", "xs")}</span></button>`).join("")
+          <span class="t"><b>${esc(x.title)}</b><span>${esc(x.speaker || "")}${x.duration ? " · " + esc(x.duration) : ""}${x.yt ? " · YouTube" : ""}</span></span><span class="pl">${icon("play", "xs")}</span>`)).join("")
           : `<div class="empty"><div class="badge-ico terra">${icon("mic", "lg")}</div><b>${esc(t("pod_soon"))}</b></div>`}
       </div>
       ${(C().books || []).length ? `<div class="section"><div class="section-head"><h2>${esc(t("pod_books"))}</h2></div>
@@ -377,7 +385,7 @@
     const songs = Cloud.items("song");
     return `<div class="section" style="margin-top:1.25rem"><div class="section-head"><h2>${esc(t("songs_title"))}</h2></div>
       <p class="small muted" style="margin:-8px 0 14px">${esc(t("songs_sub"))}</p>
-      ${songs.length ? `<div class="songs">${songs.map(s => `<button class="song" data-act="play-video" data-a="${esc(s.audio || "")}" data-t="${esc(s.title)}" data-s="${esc(s.artist || "")}" data-d="${esc(s.date || "")}" data-lyr="${esc(s.id)}">
+      ${songs.length ? `<div class="songs">${songs.map(s => `<button class="song" data-act="play-audio" data-a="${esc(s.audio || "")}" data-t="${esc(s.title)}" data-s="${esc(s.artist || "")}" data-d="${esc(s.date || "")}" data-lyr="${esc(s.id)}">
         <span class="cv">${s.image ? `<img loading="lazy" src="${esc(s.image)}" alt="">` : icon("music")}</span>
         <span class="t"><b>${esc(s.title)}</b><span>${esc(s.artist || "")}${s.duration ? " · " + esc(s.duration) : ""}</span></span><span class="pl">${icon("play", "xs")}</span></button>`).join("")}</div>`
         : `<div class="empty"><div class="badge-ico gold">${icon("music", "lg")}</div><b>${esc(t("songs_soon"))}</b><p>${esc(t("songs_soon_sub"))}</p></div>`}</div>`;
@@ -461,7 +469,7 @@
       <section class="section"><div class="section-head"><h2>${esc(t("weekly"))}</h2></div><div class="list">${sched}</div>
         ${events.length || ann.length ? `<div class="section-head" style="margin-top:1.25rem"><h2 style="font-size:1rem">${esc(t("upcoming"))}</h2></div><div class="list">
           ${events.map(e => { const d = new Date(e.date + "T12:00"); return `<div class="row"><div class="sched"><div class="when m3"><b>${d.getDate()}</b><span>${esc(MONTHS[L()][d.getMonth()].slice(0, 3))}</span></div><div class="t"><b>${esc(tr(e.title))}</b><span>${esc(e.time || "")}${e.place ? " · " + esc(e.place) : ""}</span></div></div></div>`; }).join("")}
-          ${ann.map(a => `<button class="row" data-act="play-video" data-yt="${esc(a.yt)}" data-t="${esc(a.title)}"><div class="sched"><div class="when m5">${icon("bell", "sm")}</div><div class="t"><b>${esc(a.title)}</b><span>${esc(t("events_from_yt"))} · ${esc(shortDate(a.date))}</span></div></div></button>`).join("")}
+          ${ann.map(a => media("row", a, `<div class="sched"><div class="when m5">${icon("bell", "sm")}</div><div class="t"><b>${esc(a.title)}</b><span>${esc(t("events_from_yt"))} · ${esc(shortDate(a.date))}</span></div></div>`)).join("")}
         </div>` : ""}
       </section>
 

@@ -59,6 +59,8 @@
   window.nav = nav;
   /* Image de secours (remplace les « onerror » en ligne, interdits par la politique de sécurité) */
   document.addEventListener("error", e => { const i = e.target; if (i && i.tagName === "IMG" && i.dataset.fb) { const f = i.dataset.fb; delete i.dataset.fb; i.src = f; } }, true);
+  /* La lecture de la Bible se met en pause quand on part sur YouTube */
+  document.addEventListener("click", ev => { if (ev.target.closest("a[data-yt]")) Player.pause(); });
   /* Liens internes (#/…) : passent par nav() */
   document.addEventListener("click", ev => {
     if (ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
@@ -157,15 +159,7 @@
   /* ───────── Lecteur média ───────── */
   let audio;
   function playMedia(x) {
-    if (x.yt) {
-      Player.pause();
-      sheet(`<h3 style="margin-bottom:12px">${esc(x.title)}</h3>
-        <div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.yt)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(x.title)}"></iframe></div>
-        <p class="small muted" style="margin-top:10px">${esc(x.speaker || "")}${x.date ? " · " + esc(new Date(x.date).toLocaleDateString(S.lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" })) : ""}</p>
-        <div style="display:flex;gap:8px;margin-top:14px"><a class="btn ghost block" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener">${icon("youtube", "sm")} YouTube</a>
-        <button class="btn soft block" data-act="share-media" data-u="https://www.youtube.com/watch?v=${esc(x.yt)}" data-t="${esc(x.title)}">${icon("share", "sm")} ${esc(t("share"))}</button></div>`);
-      return;
-    }
+    if (x.yt) { Player.pause(); window.open(ytUrl(x.yt), "_blank", "noopener"); return; }
     if (x.audio) {
       if (!audio) audio = new Audio();
       Player.pause();
@@ -334,7 +328,7 @@
       const msg = `${t("cenacle_title")} · ${box.dataset.label}\n\n${c}\n\n— ${S.name || ""} · Philapp`;
       if (/Android|iPhone/i.test(navigator.userAgent)) window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); else shareText(msg);
     },
-    "play-video": (el) => playMedia({ yt: el.dataset.yt, audio: el.dataset.a, title: el.dataset.t, speaker: el.dataset.s, date: el.dataset.d, lyr: el.dataset.lyr }),
+    "play-audio": (el) => playMedia({ audio: el.dataset.a, title: el.dataset.t, speaker: el.dataset.s, date: el.dataset.d, lyr: el.dataset.lyr }),
     "open-album": (el) => openAlbum(allAlbums()[+el.dataset.i]),
     "share-media": (el) => shareText(`${el.dataset.t}\n${el.dataset.u}`),
     "au-toggle": () => audio && (audio.paused ? audio.play() : audio.pause()),
