@@ -115,9 +115,16 @@ adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $PKG >/dev/nul
 adb shell dumpsys alarm | grep -q "$PKG" && ok "réveil toujours programmé après BOOT_COMPLETED" || ko "réveil perdu après redémarrage"
 
 # 7) Le site reçoit l'état réel, et couper le réveil depuis le site le coupe vraiment
-adb shell am force-stop com.android.chrome >/dev/null 2>&1
-adb shell am start -W -n $PKG/.LauncherActivity >/dev/null; sleep 6
-rlog; grep -q "Ouverture : al=1.${HM/:/}.0123456.fr" "$OUT/reveil.log" && ok "le site reçoit l'heure réelle ($HM)" || ko "état réel non transmis"
+# Application déjà ouverte : Android la ramène au premier plan (rien à retransmettre) → noté pour information
+RES="$RES%0Aℹ relance simple : $(adb shell am start -W -n $PKG/.LauncherActivity 2>&1 | tr -d '\r' | grep -iE 'warning|LaunchState' | tr '\n' ' ')"
+# Ouverture après fermeture depuis les applications récentes (tâche vidée)
+adb logcat -c
+adb shell am start -W --activity-clear-task -n $PKG/.LauncherActivity >/dev/null; sleep 6
+rlog; grep -q "Ouverture : al=1.${HM/:/}.0123456.fr" "$OUT/reveil.log" && ok "réouverture : le site reçoit l'heure réelle ($HM)" || ko "état réel non transmis à la réouverture"
+# Icône du réveil (barre d'état) ou raccourci « Réveil », application déjà ouverte
+adb logcat -c
+adb shell "am start -W -a android.intent.action.VIEW -d 'https://akilitech-akl.github.io/philapp/#/alarm-settings' -n $PKG/.LauncherActivity" >/dev/null; sleep 6
+rlog; grep -q "Ouverture : al=1.${HM/:/}" "$OUT/reveil.log" && ok "icône du réveil : ouvre Philapp avec l'heure réelle" || ko "icône du réveil : état non transmis"
 N=$(pending); [ "$N" -ge 1 ] && ok "réveil actif : $N alarme(s) en attente" || ko "aucune alarme en attente alors que le réveil est actif"
 send "on=0&t=$HM"
 rlog; grep -q "Désactivé" "$OUT/reveil.log" && ok "désactivation enregistrée" || ko "désactivation perdue"
