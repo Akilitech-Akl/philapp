@@ -1,4 +1,4 @@
-/* ══════════ Philapp — changer de chapitre en glissant le doigt ══════════
+/* ══════════ Philapp — changer de chapitre ou d'onglet en glissant le doigt ══════════
    Vers la gauche : chapitre suivant. Vers la droite : chapitre précédent.
    La page suit le doigt ; le défilement vertical reste celui du téléphone (touch-action: pan-y). */
 (function () {
@@ -25,14 +25,29 @@
       return { find: () => document.getElementById("reader"), to: d => { const s = all[i + d], x = s && s.querySelector(".text"); return x ? [+x.dataset.b, +x.dataset.c, s] : null; },
         go: n => window.scrollTo({ top: n[2].getBoundingClientRect().top + scrollY - 64, behavior: "instant" }) };
     }
+    /* Écrans à onglets : le voisin de l'onglet actif */
+    const T = [["#/media", ".tabs [data-tab]", "#media-body"], ["#/favorites", ".seg3 button", "#swipe-zone"], ["#/journal", "#nmonths .chip", "#swipe-zone"], ["#/plan", "#months .mcard", "#swipe-zone"]]
+      .find(x => location.hash.split("?")[0] === x[0]);
+    if (T) {
+      const tabs = [...document.querySelectorAll(T[1])], i = tabs.findIndex(x => x.classList.contains("on"));
+      if (i < 0 || !document.querySelector(T[2])) return null;
+      return { find: () => document.querySelector(T[2]), to: d => tabs[i + d] ? [0, 0, tabs[i + d]] : null,
+        label: n => ((n[2].querySelector(".mn") || n[2]).firstChild.nodeType === 3 || n[2].querySelector(".mn") ? (n[2].querySelector(".mn") || n[2].firstChild).textContent : n[2].textContent).trim(),
+        go: n => {
+          n[2].click();
+          document.querySelectorAll(".enter").forEach(e => e.classList.remove("enter"));   // pas de seconde animation
+          const z = document.querySelector(T[2]), top = z && z.getBoundingClientRect().top;
+          if (z && top < 0) window.scrollTo({ top: Math.max(0, top + scrollY - 130), behavior: "instant" });
+        } };
+    }
     return null;
   }
-  function pill(n, dir, ready) {
+  function pill(n, dir, ready, label) {
     let p = document.getElementById("swipe-pill");
     if (!n) { p && p.remove(); return; }
     if (!p) { p = document.createElement("div"); p.id = "swipe-pill"; document.body.appendChild(p); }
     p.className = (dir > 0 ? "r" : "l") + (ready ? " ready" : "");
-    p.textContent = `${bookName(n[0])} ${n[1]}`;
+    p.textContent = label ? label(n) : `${bookName(n[0])} ${n[1]}`;
   }
   let busy = false;
   async function slide(cx, n, dir) {
@@ -59,7 +74,7 @@
   function cancel() { if (!g) return; const el = g.on && g.cx.find(); g = null; pill(); if (el) { el.style.transition = "transform .22s ease-out"; el.style.transform = "translate3d(0,0,0)"; setTimeout(() => { if (!busy) el.style.transition = el.style.transform = ""; }, 230); } }
   document.addEventListener("touchstart", e => {
     if (g) cancel();
-    if (busy || e.touches.length !== 1 || !e.target.closest(".reader") || e.target.closest("textarea, input, button") || covered()) return;
+    if (busy || e.touches.length !== 1 || !e.target.closest(".reader, .swipe-zone") || e.target.closest(".reader") && e.target.closest("button") || e.target.closest("textarea, input, select, iframe, audio, .chips, .hscroll, .mcards") || covered()) return;
     const p = e.touches[0];
     if (p.clientX < 24 || p.clientX > innerWidth - 24) return;   // bords : geste « retour » du téléphone
     const cx = context(); if (cx) g = { cx, x: p.clientX, y: p.clientY, t: e.timeStamp, dx: 0, on: false };
@@ -77,7 +92,7 @@
     const dir = g.dx < 0 ? 1 : -1, n = g.cx.to(dir), el = g.cx.find();
     if (!el) { g = null; return; }
     el.style.transition = "none"; el.style.transform = `translate3d(${n ? g.dx : g.dx * .2}px,0,0)`;
-    pill(n, dir, Math.abs(g.dx) > innerWidth * .24);
+    pill(n, dir, Math.abs(g.dx) > innerWidth * .24, g.cx.label);
   }, { passive: true });
   document.addEventListener("touchend", e => {
     if (!g) return;

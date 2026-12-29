@@ -446,7 +446,6 @@
   const origToday = V.today; const origTodayMount = V.today.mount;
   V.today = () => {
     let h = origToday();
-    h = h.replace(/(<div class="hh-top">[\s\S]*?)(<button class="avatar")/, `$1<span class="hh-acts"><a class="iconbtn help-btn" href="#/help" aria-label="${esc(tx("Aide", "Help"))}">${icon("help", "sm")}</a>$2`).replace(/(<div class="hh-top">[\s\S]*?<button class="avatar"[\s\S]*?<\/button>)/, "$1</span>");
     const today = ymd(new Date()); const up = appts.find(a => a.status === "confirmed" && a.date >= today);
     if (up) h = h.replace('<div class="page enter home">', `<div class="page enter home"><a class="banner rdv-banner" href="#/church">${icon("calendar", "xs")}<span>${esc(tx(`Rendez-vous ${up.date === today ? "aujourd'hui" : fmtDay(up.date)} à ${hm(up.time)} · ${up.kind === "cenacle" ? "Cénacle" : up.pastorName}`, `Appointment ${up.date === today ? "today" : fmtDay(up.date)} at ${hm(up.time)} · ${up.kind === "cenacle" ? "Cenacle" : up.pastorName}`))}</span>${icon("right", "xs")}</a>`);
     return h;

@@ -12,6 +12,9 @@
   const initials = n => (n || "").replace(/^(Pasteure?|Pst|Apôtre|Frère|Sœur)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
   window.topbar = (...a) => topbar(...a);
   const avatar = () => `<button class="avatar" data-go="#/settings" aria-label="${esc(t("settings"))}">${S.photo || (S.user && S.user.photo) ? `<img src="${esc(S.photo || S.user.photo)}" alt="">` : (initials(S.name) || icon("user", "sm"))}</button>`;
+  /* Barre du haut : FAQ, Église, Mes notes, puis le compte (qui ouvre les réglages) */
+  const quick = () => `<nav class="quick" aria-label="${L() === "en" ? "Shortcuts" : "Raccourcis"}">${[["help", "help", "FAQ"], ["church", "church", t("church")], ["journal", "pen", t("notes_title")]].map(([h, ic, l]) => `<a href="#/${h}"${location.hash.startsWith("#/" + h) ? ' aria-current="page"' : ""}>${icon(ic, "sm")}<span>${esc(l)}</span></a>`).join("")}${avatar()}</nav>`;
+  window.appbar = () => `<header class="appbar">${wordmark("xs")}${quick()}</header>`;
   const fmtDate = (d, opts) => d.toLocaleDateString(L() === "en" ? "en-GB" : "fr-FR", opts);
   window.fmtDate = fmtDate;
   const thumb = (id, hq) => `https://i.ytimg.com/vi/${id}/${hq ? "maxresdefault" : "hqdefault"}.jpg`;
@@ -50,7 +53,7 @@
     return `
     <section class="hh">
       <img class="bg" src="media/femmes-2026/p07.jpg" alt="">
-      <div class="hh-top">${wordmark("xs")}${avatar()}</div>
+      <div class="hh-top">${wordmark("xs")}${quick()}</div>
       <div class="hh-txt">
         <div class="date">${esc(fmtDate(now, { weekday: "long", day: "numeric", month: "long" }))}</div>
         <h1>${esc(greet())}${first ? `, <em>${esc(first)}</em>` : ""}</h1>
@@ -320,6 +323,7 @@
     const i = TABS_M.indexOf(tab);
     return `
     <div class="page wide">
+      ${appbar()}
       <div><h1 class="page-title">${esc(t("media_title"))}</h1><p class="page-sub">${esc(t("media_sub"))}</p></div>
       <div class="tabs" role="tablist"><span class="ind" style="width:calc((100% - 8px) / 4);transform:translateX(${i * 100}%)"></span>
         <button class="${tab === "videos" ? "on" : ""}" data-tab="videos">${icon("media", "sm")} ${esc(t("edify_tab"))}</button>
@@ -327,7 +331,7 @@
         <button class="${tab === "songs" ? "on" : ""}" data-tab="songs">${icon("music", "sm")} ${esc(t("songs_tab"))}</button>
         <button class="${tab === "gallery" ? "on" : ""}" data-tab="gallery">${icon("image", "sm")} ${esc(t("gallery_tab"))}</button>
       </div>
-      <div id="media-body" class="enter">${mediaBody(tab, p.get("c") || "")}</div>
+      <div id="media-body" class="enter swipe-zone">${mediaBody(tab, p.get("c") || "")}</div>
     </div>`;
   };
   function mediaBody(tab, cat) {
@@ -408,7 +412,7 @@
     const p = new URLSearchParams(q || "");
     const before = Feed.get().updated + "|" + Cloud.all().length + (Cloud.all()[0] || {}).id;
     await Promise.all([Feed.load(), Cloud.load()]);
-    if (Feed.get().updated + "|" + Cloud.all().length + (Cloud.all()[0] || {}).id !== before) { const b = $("#media-body"); if (b) b.innerHTML = mediaBody(TABS_M.includes(p.get("tab")) ? p.get("tab") : "videos", p.get("c") || ""); }
+    if (Feed.get().updated + "|" + Cloud.all().length + (Cloud.all()[0] || {}).id !== before) { const b = $("#media-body"); if (b) { const on = $(".tabs [data-tab].on"), tab = on ? on.dataset.tab : "videos"; b.innerHTML = mediaBody(tab, tab === (p.get("tab") || "videos") ? p.get("c") || "" : ""); }; }
   };
 
   function socialsHtml() {
@@ -441,8 +445,7 @@
     return `<div class="page">
       <section class="church-hero">
         ${heroYt ? `<img class="bg" src="${thumb(heroYt, true)}" data-fb="${thumb(heroYt)}" alt="">` : ""}
-        ${wordmark("sm")}
-        <button class="iconbtn gear" data-go="#/settings" aria-label="${esc(t("settings"))}">${icon("settings")}</button>
+        <div class="hh-top">${wordmark("xs")}${quick()}</div>
         <div class="eyebrow">${esc(c.short)}</div>
         <h2>${esc(c.name)}<br>${esc(c.city)}</h2>
         <p>${esc(tr(c.tagline))}</p>
@@ -616,6 +619,7 @@
     const steps = STEPS[S.plan][L()];
     const mine = S.notes.filter(n => (n.cenacle || "").trim()).slice(0, 3);
     return `<div class="page enter">
+      ${appbar()}
       <header class="cn-hero">
         <img src="icons/partners/logo_cenacle.png" alt="" class="lg">
         <div class="lbl">${esc(tr(c.sub))}</div>

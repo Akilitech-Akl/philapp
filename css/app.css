@@ -465,8 +465,7 @@ input[type="range"] { accent-color: var(--gold); width: 100%; }
 .church-hero .eyebrow { color: var(--gold-2); }
 .church-hero h2 { font-family: var(--serif); font-size: 1.875rem; font-weight: 420; line-height: 1.15; letter-spacing: -.02em; margin-top: .5rem; }
 .church-hero p { font-size: .875rem; opacity: .88; margin-top: .5rem; max-width: 34ch; }
-.church-hero .gear { position: absolute; top: calc(12px + var(--safe-t)); right: 12px; color: #fff; background: rgba(0,0,0,.28); backdrop-filter: blur(8px); }
-.church-hero .wordmark { position: absolute; top: calc(18px + var(--safe-t)); left: 1.5rem; --wm: 22px; color: #fff; }
+.church-hero .hh-top { position: absolute; top: 0; left: 0; right: 0; }
 .about { font-size: .9375rem; line-height: 1.75; color: var(--ink-2); }
 .about b { color: var(--ink); font-weight: 650; }
 .people { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -830,8 +829,6 @@ body.is-guest .thoughts, body.is-guest #done-zone { display: none; }
 .tuto-acts { display: flex; justify-content: space-between; gap: 10px; }
 
 /* ══════════ Aide ══════════ */
-.hh-acts { display: flex; align-items: center; gap: 8px; }
-.help-btn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.18); color: #fff; backdrop-filter: blur(8px); }
 .help-hero { display: flex; gap: 12px; align-items: center; }
 .faq { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .faq details, .qa details { border-top: 1px solid var(--line); }
@@ -1051,3 +1048,17 @@ body.pl-open { overflow: hidden; }
 .paper .px { min-height: 18rem; resize: none; overflow: hidden; font-size: 1.0625rem; line-height: 2rem; background: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--line) calc(2rem - 1px) 2rem); }
 .paper:focus-within { box-shadow: 0 0 0 3px rgba(217,164,65,.22); }
 .n2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ───────── Barre du haut : FAQ, Église, Mes notes, compte ───────── */
+.appbar { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin-bottom: .5rem; }
+.quick { display: flex; align-items: center; gap: 2px; }
+.quick a { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 48px; min-height: 48px; padding: 0 4px; border-radius: 14px; color: var(--ink-2); font-size: .65rem; font-weight: 650; line-height: 1.2; white-space: nowrap; transition: background .2s, transform .25s var(--spring); }
+.quick a:active { transform: scale(.92); background: var(--surface-2); }
+.quick a[aria-current] { color: var(--gold-ink); }
+.quick .avatar { width: 38px; height: 38px; margin-left: 6px; }
+.hh-top .quick a { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+.hh-top .quick a:active { background: rgba(255,255,255,.16); }
+.hh-top .quick a[aria-current] { color: var(--gold-2); }
+.swipe-zone { touch-action: pan-y pinch-zoom; min-height: 45vh; }
+.hh-top .quick .avatar { width: 36px; height: 36px; }
+@media (max-width: 359px) { .quick a { min-width: 42px; padding: 0 2px; } .quick .avatar { margin-left: 2px; } }

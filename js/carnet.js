@@ -72,9 +72,11 @@
         <span>${esc(B ? tx("Ouvrez une note, puis « Envoyer ».", "Open a note, then “Send”.") : tx("Choisissez un ami ou un partenaire de prière.", "Choose a friend or prayer partner."))}</span></span>${icon(B ? "pen" : "right", "sm chev")}</button>
       ${cat ? `<a class="btn sm ghost" style="margin-top:14px" href="#/journal">${icon("x", "xs")} ${esc(tx("Voir toutes mes notes", "See all my notes"))}</a>` : ""}
       ${months.length > 1 ? `<div class="chips" id="nmonths" style="margin-top:16px">${months.map(m => `<button class="chip${m === sel ? " on" : ""}" data-go="#/journal?m=${m}${catq}">${esc(mon(m % 12))}${many ? " " + Math.floor(m / 12) : ""}</button>`).join("")}</div>` : ""}
+      <div class="swipe-zone" id="swipe-zone">
       ${sel != null ? `<div class="month-head"><h2>${esc(head)}</h2><span class="small muted">${yr}</span></div>` : ""}
       ${weeks.length ? weeks.map(g => `<section class="nweek"><h3>${esc(tx("Semaine", "Week"))} ${g.w.i + 1}<small>${esc(g.w.a === g.w.z ? tx(`le ${g.w.a} ${low}`, `${name} ${g.w.a}`) : tx(`du ${g.w.a} au ${g.w.z} ${low}`, `${name} ${g.w.a}–${g.w.z}`))}</small></h3>${g.x.map(page).join("")}</section>`).join("")
         : `<div class="empty"><div class="badge-ico terra">${icon("pen", "lg")}</div><b>${esc(tx("Aucune note ce mois-ci", "No notes this month"))}</b><p>${esc(tx("Terminez une lecture ou écrivez une note : elle se rangera ici.", "Finish a reading or write a note: it will be filed here."))}</p></div>`}
+      </div>
     </div>`;
   };
   V.journal.mount = () => {

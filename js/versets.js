@@ -50,7 +50,7 @@
     return `${topbar(t("favorites"), { back: true })}
     <div class="page">
       <div class="seg3" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? "on" : ""}" data-go="#/favorites?t=${k}">${esc(l)}${n ? ` <small>${n}</small>` : ""}</button>`).join("")}</div>
-      ${body}
+      <div class="swipe-zone" id="swipe-zone">${body}</div>
     </div>`;
   };
   V.favorites.mount = async () => {

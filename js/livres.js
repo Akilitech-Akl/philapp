@@ -77,6 +77,7 @@
     const [mt, md] = mStat(sel);
     return `
     <div class="page enter">
+      ${appbar()}
       ${hero()}
       ${todayCards(cur)}
 
@@ -91,6 +92,7 @@
         }).join("")}
       </div>
 
+      <div class="swipe-zone" id="swipe-zone">
       <div class="month-head"><h2>${esc(MONTHS[S.lang === "en" ? "en" : "fr"][sel])} ${PLAN_YEAR}</h2><span class="small muted" id="month-cnt">${md}/${mt}</span></div>
 
       <div class="days">
@@ -106,6 +108,7 @@
             ${e.c ? "" : `<button class="check${dn ? " on" : ""}" data-act="toggle-done" data-m="${sel}" data-d="${d}" aria-pressed="${dn}" aria-label="${esc(t("mark_done"))} · ${d}">${icon("check", "xs")}</button>`}
           </div>`;
         }).join("")}
+      </div>
       </div>
 
       <h3 class="sect">${esc(tx("Choisir mon plan", "Choose my plan"))}</h3>
