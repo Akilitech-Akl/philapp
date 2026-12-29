@@ -12,8 +12,8 @@
     [/^favorites$/, "bible", (m, q) => VIEWS.favorites(q), () => VIEWS.favorites.mount()],
     [/^plan$/, "plan", (m, q) => VIEWS.plan(q), (m, q) => VIEWS.plan.mount(q)],
     [/^book\/(\d+)$/, "plan", (m, q) => VIEWS.book(m[1], q), (m, q) => VIEWS.book.mount(m[1], q)],
-    [/^journal$/, "today", (m, q) => VIEWS.journal(q)],
-    [/^note\/([\w-]+)$/, "today", (m, q) => VIEWS.note(m[1], q)],
+    [/^journal$/, "today", (m, q) => VIEWS.journal(q), () => VIEWS.journal.mount()],
+    [/^note\/([\w-]+)$/, "today", (m, q) => VIEWS.note(m[1], q), () => VIEWS.note.mount()],
     [/^media$/, "media", (m, q) => VIEWS.media(q), (m, q) => VIEWS.media.mount(q)],
     [/^cenacle$/, "cenacle", () => VIEWS.cenacle(), () => VIEWS.cenacle.mount && VIEWS.cenacle.mount()],
     [/^church$/, "church", () => VIEWS.church(), () => VIEWS.church.mount()],
@@ -322,6 +322,11 @@
     "sel-share": () => { const { txt, ref } = selText(); shareText(`« ${txt} »\n— ${ref} (${versionById(S.version).short})`); closeSelbar(); },
     "sel-img": () => { const { txt, ref } = selText(); closeSelbar(); Wallpaper(txt, `${ref} · ${versionById(S.version).short}`); },
     "sel-note": () => { const { ref } = selText(); closeSelbar(); nav(`#/note/new?ref=${encodeURIComponent(ref)}`); },
+    buddy: () => Carnet.choose(),
+    "send-note": () => {
+      const f = $("#note-form"); if (f) { const n = Carnet.save(f, true); if (n) Carnet.send(n); return; }
+      const x = $("#thoughts"); if (x) Carnet.send({ title: x.dataset.label, text: $('[data-f="text"]', x).value, cenacle: $('[data-f="cenacle"]', x).value });
+    },
     "del-note": (el) => { if (!confirm(t("confirm_delete"))) return; S.notes = S.notes.filter(n => n.id !== el.dataset.id); save(); nav("#/journal"); },
     "share-cenacle": () => {
       const box = $("#thoughts"); const c = $('[data-f="cenacle"]', box).value.trim() || $('[data-f="text"]', box).value.trim();
@@ -431,12 +436,7 @@
     if (k === "search") { nav("#/search?q=" + encodeURIComponent(f.q.value.trim())); }
     if (k === "account") { S.name = f.name.value.trim(); S.email = f.email.value.trim(); S.phone = f.phone.value.trim(); save(); toast(t("account_saved")); route(); }
     if (k === "profile") { S.name = f.name.value.trim(); S.assembly = f.assembly.value.trim(); save(); closeSheet(); route(); }
-    if (k === "note") {
-      const id = f.dataset.id; let n = id ? S.notes.find(x => x.id === id) : null;
-      if (!n) { n = { id: "n" + Date.now(), created: Date.now() }; S.notes.unshift(n); }
-      n.title = f.title.value.trim(); n.cat = f.cat.value; n.ref = f.ref.value.trim(); n.text = f.text.value; n.cenacle = f.cenacle.value; n.lampe = {}; n.updated = Date.now();
-      save(); nav("#/journal");
-    }
+    if (k === "note") { const n = Carnet.save(f); if (n) nav(Carnet.where(n)); }
   });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape") { closeSheet(); closeSelbar(); document.getElementById("picker")?.remove(); document.querySelector(".lightbox")?.remove(); } });
 

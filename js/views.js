@@ -149,7 +149,8 @@
           <textarea class="textarea" data-f="cenacle" placeholder="${esc(t("cenacle_ph"))}">${esc(note.cenacle || "")}</textarea>
         </div>
         <div class="acts">
-          <button class="btn sm" data-act="share-cenacle">${icon("whatsapp", "xs")} ${esc(t("share_group"))}</button>
+          <button class="btn sm" data-act="send-note">${icon("users", "xs")} ${esc(sendLabel())}</button>
+          <button class="btn sm soft" data-act="share-cenacle">${icon("whatsapp", "xs")} ${esc(t("share_group"))}</button>
           <a class="btn sm ghost" href="#/journal">${icon("journal", "xs")} ${esc(t("all_notes"))}</a>
         </div>
       </section>`;
@@ -309,54 +310,6 @@
         return `<a class="row" href="#/bible/${x.b}/${x.c}?v=${x.v}"><div class="t"><b>${esc(bookName(x.b))} ${x.c}:${x.v}</b><span class="serif" style="font-size:.9375rem;color:var(--ink-2)">${txt}</span></div></a>`;
       }).join("") + "</div>";
     } catch (e) { box.innerHTML = `<p class="muted">${esc(t("offline_err"))}</p>`; }
-  };
-
-  /* ───────────────────────── Plan ───────────────────────── */
-  /* ───────────────────────── Mes notes ───────────────────────── */
-  V.journal = (q) => {
-    const cat = new URLSearchParams(q || "").get("c") || "";
-    const cats = t("cats");
-    const list = S.notes.filter(n => !cat || n.cat === cat || (cat === "cenacle" && n.cenacle)).sort((a, b) => (b.updated || b.created) - (a.updated || a.created));
-    const preview = n => cat === "cenacle" ? n.cenacle : (n.text || n.cenacle || Object.values(n.lampe || {}).filter(Boolean).join(" · "));
-    return `${topbar(t("notes_title"), { back: true })}
-    <div class="page enter">
-      <p class="page-sub" style="margin-top:-4px">${esc(t("notes_sub"))}</p>
-      <div class="chips" style="margin-top:14px">
-        <button class="chip${!cat ? " on" : ""}" data-go="#/journal">${esc(t("all"))}</button>
-        ${Object.entries(cats).map(([k, v]) => `<button class="chip${cat === k ? " on" : ""}" data-go="#/journal?c=${k}">${esc(v)}</button>`).join("")}
-      </div>
-      <div>${list.length ? list.map(n => `
-        <a class="note-card" href="#/note/${n.id}">
-          <div class="meta"><span class="cat${n.cat === "cenacle" ? " cenacle" : ""}">${esc(cats[n.cat] || n.cat)}</span>${n.cenacle && n.cat !== "cenacle" ? `<span class="cat cenacle">${esc(cats.cenacle)}</span>` : ""}${esc(fmtDate(new Date(n.updated || n.created), { day: "numeric", month: "short" }))}</div>
-          <b>${esc(n.title || t("new_note"))}</b><p>${esc(preview(n) || "")}</p>
-        </a>`).join("") : `<div class="empty"><div class="badge-ico terra">${icon("pen", "lg")}</div><b>${esc(t("no_notes"))}</b><p>${esc(t("no_notes_sub"))}</p></div>`}</div>
-    </div>
-    <a class="btn gold fab" href="#/note/new" aria-label="${esc(t("new_note"))}">${icon("plus")}</a>`;
-  };
-
-  V.note = (id, q) => {
-    const params = new URLSearchParams(q || "");
-    const n = id === "new" ? { id: "", title: "", text: "", cenacle: "", ref: params.get("ref") || "", cat: params.get("cat") || "meditation", created: Date.now() } : S.notes.find(x => x.id === id);
-    if (!n) return V.notfound();
-    const legacy = Object.values(n.lampe || {}).filter(Boolean).join("\n\n");
-    return `${topbar(id === "new" ? t("new_note") : (n.title || t("journal")), { back: true, right: id !== "new" ? `<button class="iconbtn" data-act="del-note" data-id="${n.id}" aria-label="${esc(t("delete"))}">${icon("trash")}</button>` : "" })}
-    <div class="page">
-      <form data-form="note" data-id="${esc(n.id)}">
-        <div class="small muted" style="margin-top:4px">${esc(fmtDate(new Date(n.created), { weekday: "long", day: "numeric", month: "long", year: "numeric" }))}</div>
-        <label class="field"><span>${esc(t("title"))}</span><input class="input" name="title" value="${esc(n.title)}" required></label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <label class="field"><span>${esc(t("category"))}</span><select class="select" name="cat">${Object.entries(t("cats")).map(([k, v]) => `<option value="${k}"${n.cat === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
-          <label class="field"><span>${esc(t("linked_verse"))}</span><input class="input" name="ref" value="${esc(n.ref || "")}" placeholder="${L() === "en" ? "John 3:16" : "Jean 3:16"}"></label>
-        </div>
-        <section class="thoughts" style="margin-top:1.25rem">
-          <h3>${esc(t("my_thoughts"))}</h3>
-          <textarea class="textarea" name="text" placeholder="${esc(t("thoughts_ph"))}">${esc(n.text || legacy)}</textarea>
-          <div class="cen"><h4>${icon("users", "sm")} ${esc(t("cenacle_title"))}</h4><p>${esc(t("cenacle_sub"))}</p>
-            <textarea class="textarea" name="cenacle" placeholder="${esc(t("cenacle_ph"))}">${esc(n.cenacle || "")}</textarea></div>
-        </section>
-        <button class="btn block" style="margin-top:16px">${icon("check", "sm")} ${esc(t("save"))}</button>
-      </form>
-    </div>`;
   };
 
   /* ───────────────────────── Édification · Podcast · Images ───────────────────────── */

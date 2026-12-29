@@ -59,7 +59,7 @@
     return "";
   };
   /* Actions interdites aux invités */
-  const GUEST_BLOCK = /^(alarm-|sel-fav|vod-fav|sel-note|mark-done|toggle-done|undone|share-cenacle|del-note|hl$)/;
+  const GUEST_BLOCK = /^(alarm-|sel-fav|sel-mem|mem-|verse-remove|buddy$|send-note|vod-fav|sel-note|mark-done|toggle-done|undone|share-cenacle|del-note|hl$)/;
   document.addEventListener("click", ev => {
     const el = ev.target.closest("[data-act]");
     if (!el || !Member.isGuest() || !GUEST_BLOCK.test(el.dataset.act)) return;

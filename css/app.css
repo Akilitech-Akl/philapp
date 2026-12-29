@@ -405,13 +405,6 @@ input[type="range"] { accent-color: var(--gold); width: 100%; }
 .thoughts .cen .textarea { min-height: 96px; }
 .thoughts .acts { display: flex; gap: 8px; margin-top: .75rem; flex-wrap: wrap; }
 .saved { font-size: .6875rem; color: var(--ok); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; min-height: 1rem; }
-.note-card { display: block; padding: 1rem 1.125rem; margin-top: .75rem; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); transition: transform .25s var(--spring); }
-.note-card:active { transform: scale(.98); }
-.note-card .meta { font-size: .6875rem; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.note-card .cat { padding: 2px 8px; border-radius: 99px; background: rgba(217,164,65,.15); color: var(--gold-ink); font-weight: 750; }
-.note-card .cat.cenacle { background: rgba(28,42,79,.1); color: var(--navy-2); }
-.note-card b { display: block; font-family: var(--serif); font-weight: 550; font-size: 1.0625rem; margin-top: 6px; }
-.note-card p { font-size: .8438rem; color: var(--ink-2); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.55; white-space: pre-line; }
 .fab { position: fixed; right: 18px; bottom: calc(var(--nav-h) + var(--safe-b) + 24px); z-index: 30; width: 56px; height: 56px; border-radius: 18px; padding: 0; box-shadow: var(--shadow-lg); animation: pop .5s .3s var(--spring) both; }
 @media (min-width: 1000px) { .fab { bottom: 28px; } }
 
@@ -1032,3 +1025,29 @@ body.pl-open { overflow: hidden; }
 #swipe-pill { position: fixed; top: 46%; z-index: 40; padding: .625rem 1rem; border-radius: 99px; background: var(--surface); color: var(--ink-2); border: 1px solid var(--line); font-size: .875rem; font-weight: 700; box-shadow: var(--shadow); pointer-events: none; }
 #swipe-pill.r { right: 16px; } #swipe-pill.l { left: 16px; }
 #swipe-pill.ready { background: var(--gold); border-color: var(--gold); color: #23201C; }
+
+/* ───────── Mes notes : le carnet ───────── */
+.cover { position: relative; overflow: hidden; margin-top: 4px; padding: 1.5rem 1.375rem 1.375rem 2.5rem; border-radius: .75rem 1.75rem 1.75rem .75rem; color: #fff; background: linear-gradient(150deg, #A44C37 0%, #7D3340 100%); }
+.cover .spine { position: absolute; inset: 0 auto 0 0; width: 1.375rem; background: rgba(0,0,0,.2); border-right: 1px solid rgba(255,255,255,.18); }
+.cover .eyebrow { color: var(--gold-2); }
+.cover h2 { margin-top: .25rem; font-family: var(--serif); font-size: 1.75rem; font-weight: 450; line-height: 1.15; }
+.cover p { margin: .5rem 0 1.125rem; font-size: .875rem; line-height: 1.5; opacity: .94; }
+.buddy { display: flex; align-items: center; gap: .875rem; width: 100%; margin-top: .75rem; padding: .875rem 1rem; text-align: left; border-radius: 1.25rem; border: 1px solid var(--line); background: var(--surface); }
+.buddy .t { flex: 1; min-width: 0; } .buddy b { display: block; font-size: .9375rem; overflow-wrap: anywhere; } .buddy .t span { font-size: .8125rem; color: var(--muted); }
+.nweek { margin-top: 1.25rem; }
+.nweek h3 { display: flex; align-items: baseline; gap: .625rem; font-size: .9375rem; font-weight: 700; }
+.nweek h3 small { font-size: .8125rem; font-weight: 500; color: var(--muted); }
+.leaf { position: relative; display: block; margin-top: .625rem; padding: .875rem 1.125rem .875rem 1.375rem; border-radius: .375rem 1.125rem 1.125rem .375rem; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--terra); }
+.leaf time { float: right; margin-left: .75rem; font-size: .75rem; color: var(--muted); }
+.leaf b { font-family: var(--serif); font-size: 1.0625rem; font-weight: 550; overflow-wrap: anywhere; }
+.leaf p { margin-top: .25rem; font-family: var(--serif); font-size: .9375rem; line-height: 1.55; color: var(--ink-2); white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.leaf .tags { display: flex; gap: 6px; margin-top: .5rem; } .leaf .tags i { font-style: normal; font-size: .6875rem; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2); }
+.leaf.todo { background: none; border-style: dashed; border-left: 4px solid var(--gold); }
+.leaf.todo p { display: flex; align-items: center; gap: 6px; font-family: var(--sans); font-size: .8125rem; color: var(--gold-ink); }
+.paper { margin-top: 4px; padding: 1.125rem 1.25rem 1.25rem; border-radius: .5rem 1.5rem 1.5rem .5rem; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--terra); }
+.paper .pd { font-size: .8125rem; color: var(--muted); }
+.paper input, .paper textarea { display: block; width: 100%; border: 0; outline: 0; background: none; color: var(--ink); font-family: var(--serif); padding: 0; }
+.paper .pt { margin: .375rem 0 .5rem; min-height: 2.5rem; font-size: 1.375rem; font-weight: 500; }
+.paper .px { min-height: 18rem; resize: none; overflow: hidden; font-size: 1.0625rem; line-height: 2rem; background: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--line) calc(2rem - 1px) 2rem); }
+.paper:focus-within { box-shadow: 0 0 0 3px rgba(217,164,65,.22); }
+.n2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
