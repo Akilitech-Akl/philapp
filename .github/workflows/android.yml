@@ -59,10 +59,10 @@ jobs:
           EXPECTED="63:1B:2C:2B:FA:A1:27:42:E1:FD:48:95:CD:54:62:68:99:AD:82:2B:AF:53:A5:1C:07:3B:14:09:82:D5:31:70"
           mkdir -p out
           if [ "$FP" = "$EXPECTED" ]; then
-            echo "Signature officielle Philapp ✔"; cp "$APK" out/philapp-4.0.0.apk
+            echo "Signature officielle Philapp ✔"; cp "$APK" out/philapp-4.1.0.apk
           else
             if [ -n "$PHILAPP_KEYSTORE" ]; then echo "::error::La clé fournie ne correspond pas à l'empreinte de Philapp"; exit 1; fi
-            cp "$APK" out/philapp-4.0.0-TEST-non-officiel.apk
+            cp "$APK" out/philapp-4.1.0-TEST-non-officiel.apk
           fi
       - uses: actions/upload-artifact@v4
         with:

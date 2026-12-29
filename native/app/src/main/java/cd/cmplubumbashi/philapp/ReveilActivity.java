@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
-import android.app.TimePickerDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -21,12 +20,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CompoundButton;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -37,18 +32,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Réglages du réveil natif + assistant d'autorisations (explications en français).
- * Ouvert depuis Philapp (lien philapp://reveil?...), depuis le raccourci « Réveil » de l'icône,
- * ou en touchant l'icône de réveil de la barre d'état.
+ * Test du réveil et assistant d'autorisations. L'heure et les jours se règlent dans Philapp.
+ * Ouvert depuis la page « Réveil spirituel » (philapp://reveil),
+ * ou automatiquement s'il manque une autorisation après un réglage.
  */
 public class ReveilActivity extends Activity {
     private static final int REQ_NOTIF = 7;
-    private static final String[] DAY_LABELS = {"D", "L", "M", "M", "J", "V", "S"}; // index JS : 0 = dimanche
-    private static final int[] DAY_ORDER = {1, 2, 3, 4, 5, 6, 0}; // affichage : lundi → dimanche
 
     private boolean on;
     private int hour, minute, days;
-    private String lang, plan, name;
+
 
     private LinearLayout content;
     private boolean wizard;          // assistant en cours (enchaîne les autorisations manquantes)
@@ -91,64 +84,46 @@ public class ReveilActivity extends Activity {
         hour = AlarmStore.hour(this);
         minute = AlarmStore.minute(this);
         days = AlarmStore.days(this);
-        lang = AlarmStore.lang(this);
-        plan = AlarmStore.plan(this);
-        name = AlarmStore.name(this);
     }
 
-    /** philapp://reveil?on=1&t=05:30&days=0,1,2,3,4,5,6&lang=fr&plan=fr&name=Jean */
+    /** Ancien lien (philapp://reveil?on=1&t=…) ou assistant demandé après un réglage dans Philapp. */
     private void applyLink(Intent i) {
-        Uri u = i == null ? null : i.getData();
-        if (u == null || !"philapp".equals(u.getScheme()) || u.getQueryParameterNames().isEmpty()) return;
-        try {
-            String t = u.getQueryParameter("t");
-            if (t != null && t.matches("\\d{1,2}:\\d{2}")) {
-                String[] p = t.split(":");
-                hour = Math.min(23, Integer.parseInt(p[0]));
-                minute = Math.min(59, Integer.parseInt(p[1]));
-            }
-            String d = u.getQueryParameter("days");
-            if (d != null) {
-                int mask = 0;
-                for (String x : d.split(",")) if (x.trim().matches("[0-6]")) mask |= 1 << Integer.parseInt(x.trim());
-                days = mask;
-            }
-            String l = u.getQueryParameter("lang");
-            if ("fr".equals(l) || "en".equals(l)) lang = l;
-            String p = u.getQueryParameter("plan");
-            if ("fr".equals(p) || "en".equals(p)) plan = p;
-            String n = u.getQueryParameter("name");
-            if (n != null) name = n.length() > 40 ? n.substring(0, 40) : n;
-            String o = u.getQueryParameter("on");
-            if (o != null) on = "1".equals(o);
-        } catch (Exception ignored) { }
-        persist();
-        if (on && !missing().isEmpty()) startWizard();
-        else if (on) toast("Réveil réglé à " + time());
-    }
-
-    private void persist() {
-        AlarmStore.save(this, on, hour, minute, days, lang, plan, name);
+        if (i == null) return;
+        boolean changed = AlarmStore.apply(this, i.getData());
+        boolean ask = i.getBooleanExtra("assistant", false);
+        i.setData(null);
+        i.removeExtra("assistant");
+        if (changed) load();
+        if ((changed || ask) && on && !missing().isEmpty()) startWizard();
+        else if (changed && on) toast("Réveil réglé à " + time());
     }
 
     // ───────── Autorisations ─────────
 
     private static final int P_NOTIF = 0, P_EXACT = 1, P_FSI = 2, P_BATTERY = 3;
 
-    boolean granted(int p) {
+    boolean granted(int p) { return granted(this, p); }
+
+    /** Faut-il ouvrir l'assistant ? Oui si l'essentiel manque, ou s'il n'a encore jamais été montré. */
+    static boolean needsAssistant(Activity a) {
+        if (!granted(a, P_NOTIF) || !granted(a, P_EXACT)) return true;
+        return !AlarmStore.asked(a) && !(granted(a, P_FSI) && granted(a, P_BATTERY));
+    }
+
+    static boolean granted(Activity a, int p) {
         switch (p) {
             case P_NOTIF:
-                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
-                return NotificationManagerCompat.from(this).areNotificationsEnabled();
+                if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
+                return NotificationManagerCompat.from(a).areNotificationsEnabled();
             case P_EXACT:
-                return AlarmStore.canExact(this);
+                return AlarmStore.canExact(a);
             case P_FSI:
                 if (Build.VERSION.SDK_INT < 34) return true;
-                NotificationManager nm = getSystemService(NotificationManager.class);
+                NotificationManager nm = a.getSystemService(NotificationManager.class);
                 return nm == null || nm.canUseFullScreenIntent();
             case P_BATTERY:
-                PowerManager pm = getSystemService(PowerManager.class);
-                return pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+                PowerManager pm = a.getSystemService(PowerManager.class);
+                return pm == null || pm.isIgnoringBatteryOptimizations(a.getPackageName());
         }
         return true;
     }
@@ -161,6 +136,7 @@ public class ReveilActivity extends Activity {
 
     private void startWizard() {
         wizard = true;
+        AlarmStore.setAsked(this);
         askedBattery = askedFsi = askedExact = askedNotif = false;
         continueWizard();
     }
@@ -254,81 +230,24 @@ public class ReveilActivity extends Activity {
         if (content == null) return;
         content.removeAllViews();
 
-        TextView h1 = text("Réveil Philapp", 28, 0xFF2A1A12, true);
+        TextView h1 = text("Test et autorisations du réveil", 26, 0xFF2A1A12, true);
         h1.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
         content.addView(h1);
-        TextView intro = text("Le réveil sonne à l'heure choisie, même quand Philapp est fermée et le téléphone verrouillé, puis lit à voix haute le chapitre biblique du jour. Sans connexion, la sonnerie du téléphone prend le relais.", 15, 0xFF5B4A3E, false);
+        TextView intro = text("Le réveil sonne même quand Philapp est fermée et le téléphone verrouillé, puis lit à voix haute les chapitres du jour. Sans connexion, la sonnerie du téléphone prend le relais.", 15, 0xFF5B4A3E, false);
         intro.setPadding(0, dp(8), 0, dp(18));
         content.addView(intro);
 
-        // Activer
         LinearLayout card = card();
-        Switch sw = new Switch(this);
-        sw.setText("Réveil activé");
-        sw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        sw.setTypeface(Typeface.DEFAULT_BOLD);
-        sw.setTextColor(0xFF2A1A12);
-        sw.setChecked(on);
-        sw.setOnCheckedChangeListener((CompoundButton v, boolean c) -> {
-            on = c;
-            persist();
-            if (c && !missing().isEmpty()) startWizard();
-            else { render(); if (c) toast("Réveil réglé à " + time()); }
-        });
-        card.addView(sw);
-        TextView next = text(nextText(), 14, 0xFF7A3B22, false);
+        TextView next = text(nextText(), 17, 0xFF2A1A12, true);
         next.setGravity(Gravity.START);
-        next.setPadding(0, dp(6), 0, 0);
         card.addView(next);
+        TextView where = text("L'heure et les jours se règlent dans Philapp, page « Réveil spirituel ».", 14, 0xFF5B4A3E, false);
+        where.setPadding(0, dp(4), 0, dp(10));
+        card.addView(where);
+        Button change = button("Régler l'heure dans Philapp", 0xFFF1E9DD, 0xFF2A1A12);
+        change.setOnClickListener(v -> { startActivity(AlarmStore.settingsIntent(this)); finish(); });
+        card.addView(change, full());
         content.addView(card);
-
-        // Heure
-        LinearLayout c2 = card();
-        c2.addView(label("Heure"));
-        Button time = new Button(this);
-        time.setText(time());
-        time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40);
-        time.setAllCaps(false);
-        time.setTextColor(0xFF2A1A12);
-        time.setBackground(null);
-        time.setGravity(Gravity.START);
-        time.setOnClickListener(v -> new TimePickerDialog(this, (tp, hh, mm) -> { hour = hh; minute = mm; persist(); render(); },
-                hour, minute, true).show());
-        c2.addView(time);
-
-        c2.addView(label("Jours"));
-        LinearLayout row = new LinearLayout(this);
-        row.setPadding(0, dp(6), 0, 0);
-        for (int js : DAY_ORDER) {
-            final int bit = 1 << js;
-            Button d = new Button(this);
-            d.setText(DAY_LABELS[js]);
-            d.setAllCaps(false);
-            d.setTypeface(Typeface.DEFAULT_BOLD);
-            d.setStateListAnimator(null);
-            boolean sel = (days & bit) != 0;
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(sel ? 0xFF2A1A12 : 0xFFF1E9DD);
-            d.setBackground(g);
-            d.setTextColor(sel ? Color.WHITE : 0xFF7A6A5E);
-            d.setOnClickListener(v -> { days ^= bit; persist(); render(); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
-            lp.setMargins(dp(2), 0, dp(2), 0);
-            row.addView(d, lp);
-        }
-        c2.addView(row);
-
-        c2.addView(label("Lecture audio"));
-        RadioGroup rg = new RadioGroup(this);
-        RadioButton fr = radio("Français · Louis Segond", "fr".equals(lang));
-        RadioButton en = radio("English · King James", "en".equals(lang));
-        rg.addView(fr);
-        rg.addView(en);
-        fr.setOnClickListener(v -> { lang = "fr"; persist(); });
-        en.setOnClickListener(v -> { lang = "en"; persist(); });
-        c2.addView(rg);
-        content.addView(c2);
 
         // Autorisations
         TextView ah = text("Autorisations", 13, 0xFFB5762A, true);
@@ -404,7 +323,7 @@ public class ReveilActivity extends Activity {
 
     private String nextText() {
         if (!on) return "Le réveil est désactivé.";
-        if (days == 0) return "Choisissez au moins un jour.";
+        if (days == 0) return "Aucun jour choisi.";
         long at = AlarmStore.next(this, System.currentTimeMillis());
         if (at == 0) return "";
         String d = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.FRANCE).format(new java.util.Date(at));
@@ -423,23 +342,6 @@ public class ReveilActivity extends Activity {
         t.setLineSpacing(0, 1.15f);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
-    }
-
-    private TextView label(String s) {
-        TextView t = text(s.toUpperCase(Locale.FRANCE), 12, 0xFF9A8A7E, true);
-        t.setLetterSpacing(0.1f);
-        t.setPadding(0, dp(10), 0, 0);
-        return t;
-    }
-
-    private RadioButton radio(String s, boolean checked) {
-        RadioButton r = new RadioButton(this);
-        r.setText(s);
-        r.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        r.setTextColor(0xFF2A1A12);
-        r.setId(View.generateViewId());
-        r.setChecked(checked);
-        return r;
     }
 
     private LinearLayout card() {

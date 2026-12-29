@@ -32,12 +32,22 @@ adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow
 adb shell dumpsys deviceidle whitelist +$PKG
 adb shell settings put system screen_off_timeout 600000
 
+# 0) Un seul réglage : le site envoie une première heure, puis la change
+send() { adb shell "am start -W -a android.intent.action.VIEW -d 'philapp://reglage?$1'" >/dev/null; sleep 3; }
+rlog() { adb logcat -d -s PhilappReveil > "$OUT/reveil.log"; }
+adb shell am start -W -n $PKG/.LauncherActivity >/dev/null; sleep 6
+rlog; grep -q "Ouverture : al=none" "$OUT/reveil.log" && ok "jamais réglé : le site reçoit « none »" || ko "état initial non transmis"
+send "on=1&t=03:33&days=1,3&lang=en&plan=fr&name=Frere%20Test"
+rlog; grep -q "Réglé : 03:33" "$OUT/reveil.log" && ok "première heure enregistrée" || ko "première heure perdue"
+
 # 1) Réglage via le lien envoyé par l'application web (réveil dans ~2 minutes)
 NOW=$(adb shell date +%s | tr -d '\r')
 T=$(( (NOW / 60 + 2) * 60 ))
 HM=$(adb shell date -d @$T +%H:%M | tr -d '\r')
 echo "Heure de l'émulateur : $(adb shell date +%H:%M:%S | tr -d '\r') ; réveil à $HM"
-adb shell "am start -W -a android.intent.action.VIEW -d 'philapp://reveil?on=1&t=$HM&days=0,1,2,3,4,5,6&lang=fr&plan=fr&name=Frere%20Test'"
+send "on=1&t=$HM&days=0,1,2,3,4,5,6&lang=fr&plan=fr&name=Frere%20Test"
+rlog; grep -q "Réglé : $HM" "$OUT/reveil.log" && ok "nouvelle heure enregistrée ($HM remplace 03:33)" || ko "changement d'heure perdu"
+adb shell "am start -W -a android.intent.action.VIEW -d 'philapp://reveil'" >/dev/null
 sleep 4
 shot 1-reglages
 adb shell dumpsys alarm > "$OUT/alarm.txt"
@@ -100,6 +110,15 @@ adb shell svc wifi enable; adb shell svc data enable
 adb root >/dev/null 2>&1; sleep 3
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $PKG >/dev/null 2>&1 && sleep 2
 adb shell dumpsys alarm | grep -q "$PKG" && ok "réveil toujours programmé après BOOT_COMPLETED" || ko "réveil perdu après redémarrage"
+
+# 7) Le site reçoit l'état réel, et couper le réveil depuis le site le coupe vraiment
+adb shell am force-stop com.android.chrome >/dev/null 2>&1
+adb shell am start -W -n $PKG/.LauncherActivity >/dev/null; sleep 6
+rlog; grep -q "Ouverture : al=1.${HM/:/}.0123456.fr" "$OUT/reveil.log" && ok "le site reçoit l'heure réelle ($HM)" || ko "état réel non transmis"
+send "on=0&t=$HM"
+rlog; grep -q "Désactivé" "$OUT/reveil.log" && ok "désactivation enregistrée" || ko "désactivation perdue"
+adb shell dumpsys alarm > "$OUT/alarm3.txt"
+if grep -E "tag=\*walarm\*:$PKG|\*walarm\*:$PKG" "$OUT/alarm3.txt" | grep -q "REVEIL" && grep -A25 "pending alarms\|Pending alarm" "$OUT/alarm3.txt" | grep -q "$PKG"; then ko "une alarme reste programmée après désactivation"; else ok "plus aucune alarme programmée"; fi
 
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -s PhilappReveil

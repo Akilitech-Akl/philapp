@@ -90,6 +90,22 @@
         </service>
 
         <!-- ───── Module réveil natif ───── -->
+        <!-- Reçoit l'heure et les jours réglés dans Philapp (sans écran) -->
+        <activity
+            android:name=".ReglageActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="philapp" android:host="reglage" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".ReveilActivity"
             android:exported="true"
