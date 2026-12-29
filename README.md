@@ -17,6 +17,7 @@ C'est une application web installable (PWA) : on l'ouvre via un lien, puis on l'
 | **Journal** | Notes spirituelles par catégories (méditation, révélation, prière, prédication…), verset associé, date automatique |
 | **Édification** | Vidéos YouTube de CMP Lubumbashi (enseignements, cultes, veillées), le direct, et un lecteur audio prêt pour des podcasts mp3 |
 | **Église** | Présentation, pasteurs, programme hebdomadaire, agenda, adresse et itinéraire, demande de prière, réseaux sociaux |
+| **Livres et plan** | `js/livres.js` (plan de lecture, présentation des livres) et `js/bookfacts.js` (auteur, époque, destinataires, thème) |
 | **Lecteur audio** | `js/player.js` : barre toujours présente sur les pages de lecture, l'écoute continue d'une page à l'autre ; lecteur homme (WordProject) ou voix du téléphone |
 | **Réveil spirituel** | Un seul réveil, celui du téléphone (application Android, dossier `native/`), réglé uniquement dans la page « Réveil spirituel » (`js/reveil.js`). Sur iPhone et navigateur : rappels dans le calendrier (.ics) |
 | **Réglages** | Profil et photo, français / anglais, thème clair / sombre / auto, taille du texte, sauvegarde et restauration |

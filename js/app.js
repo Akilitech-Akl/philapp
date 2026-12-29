@@ -5,13 +5,13 @@
 
   const ROUTES = [
     [/^$|^today$/, "today", () => VIEWS.today(), () => VIEWS.today.mount()],
-    [/^read\/(\d+)\/(\d+)$/, "today", m => VIEWS.read(m[1], m[2]), (m, q) => VIEWS.read.mount(m[1], m[2], q)],
+    [/^read\/(\d+)\/(\d+)$/, "today", (m, q) => bookGate(m[1], m[2], q) ? "" : VIEWS.read(m[1], m[2]), (m, q) => VIEWS.read.mount(m[1], m[2], q)],
     [/^bible$/, "bible", () => { const l = S.last || { b: 43, c: 1 }; setTimeout(() => nav(`#/bible/${l.b}/${l.c}`, { replace: 1 })); return ""; }],
     [/^bible\/(\d+)\/(\d+)$/, "bible", (m, q) => VIEWS.chapter(m[1], m[2], q), (m, q) => VIEWS.chapter.mount(m[1], m[2], q)],
     [/^search$/, "bible", (m, q) => VIEWS.search(q), (m, q) => VIEWS.search.mount(q)],
     [/^favorites$/, "bible", () => VIEWS.favorites(), () => VIEWS.favorites.mount()],
     [/^plan$/, "plan", (m, q) => VIEWS.plan(q), (m, q) => VIEWS.plan.mount(q)],
-    [/^book\/(\d+)$/, "plan", m => VIEWS.book(m[1])],
+    [/^book\/(\d+)$/, "plan", (m, q) => VIEWS.book(m[1], q), (m, q) => VIEWS.book.mount(m[1], q)],
     [/^journal$/, "today", (m, q) => VIEWS.journal(q)],
     [/^note\/([\w-]+)$/, "today", (m, q) => VIEWS.note(m[1], q)],
     [/^media$/, "media", (m, q) => VIEWS.media(q), (m, q) => VIEWS.media.mount(q)],
@@ -276,7 +276,7 @@
     },
     "mark-done": (el) => { S.done[doneKey(+el.dataset.m, +el.dataset.d)] = Date.now(); save(); $("#done-zone").innerHTML = doneZone(+el.dataset.m, +el.dataset.d, true); toast(t("marked_done")); setTimeout(() => $("#thoughts")?.scrollIntoView({ behavior: "smooth", block: "start" }), 600); },
     undone: (el) => { delete S.done[doneKey(+el.dataset.m, +el.dataset.d)]; save(); $("#done-zone").innerHTML = doneZone(+el.dataset.m, +el.dataset.d, false); },
-    "toggle-done": (el) => { const k = doneKey(+el.dataset.m, +el.dataset.d); if (S.done[k]) delete S.done[k]; else S.done[k] = Date.now(); save(); el.classList.toggle("on", !!S.done[k]); el.closest(".dayrow")?.classList.toggle("done", !!S.done[k]); },
+    "toggle-done": (el) => { const k = doneKey(+el.dataset.m, +el.dataset.d); if (S.done[k]) delete S.done[k]; else S.done[k] = Date.now(); save(); el.classList.toggle("on", !!S.done[k]); el.closest(".dayrow")?.classList.toggle("done", !!S.done[k]); el.setAttribute("aria-pressed", !!S.done[k]); VIEWS.plan.refresh(+el.dataset.m); },
     "set-plan": (el) => { S.plan = el.dataset.v; save(); Reveil.planChanged(); route(); },
     "open-picker": () => openPicker(),
     "pick-version": () => {

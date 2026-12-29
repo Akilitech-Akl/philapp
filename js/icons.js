@@ -1,5 +1,6 @@
 /* Jeu d'icônes linéaires (24×24, trait 1.8) — dessinées pour Philapp, style proche de Lucide (ISC). */
 window.ICONS = {
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',
   music: '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   megaphone: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l9 4.5V4.5L7 9H4.5a1 1 0 0 0-1 1Z"/><path d="M7 15l1.5 5h2.5L10 15.6"/><path d="M19 9.5a3.5 3.5 0 0 1 0 5"/>',
   shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m9 12 2 2 4-4"/>',
