@@ -686,7 +686,7 @@
             <div class="seg" style="margin-top:10px"><button class="${S.voiceMode !== "robot" ? "on" : ""}" data-act="voice-mode" data-v="human">${esc(t("audio_human"))}</button><button class="${S.voiceMode === "robot" ? "on" : ""}" data-act="voice-mode" data-v="robot">${esc(t("audio_robot"))}</button></div>
             <div style="display:flex;gap:8px;margin-top:10px"><select class="select" data-act="voice" id="voice-sel" style="flex:1"><option value="">${esc(t("voice_auto"))}</option></select>
             <button class="btn soft sm" data-act="voice-test" style="height:46px" aria-label="${esc(t("voice_test"))}">${icon("play", "xs")}</button></div>
-            <label class="field" style="margin-top:12px"><span>${esc(t("speed"))} · <em id="rate-v" style="font-style:normal">${S.rate}×</em></span><input type="range" min="0.6" max="1.4" step="0.1" value="${S.rate}" data-act="rate"></label>
+            <label class="field" style="margin-top:12px"><span>${esc(t("speed"))} · <em id="rate-v" style="font-style:normal">${S.audioRate || S.rate}×</em></span><input type="range" min="0.6" max="1.5" step="0.05" value="${S.audioRate || S.rate}" data-act="rate"></label>
           </div>
           ${ver.strong ? `<div class="row"><span class="badge-ico">${icon("key", "sm")}</span><div class="t"><b>${esc(t("strong"))}</b><span>${esc(t("strong_hint"))}</span></div><label class="toggle"><input type="checkbox" data-act="strong" ${S.showStrong ? "checked" : ""}><i></i></label></div>` : ""}
         </div>

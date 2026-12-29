@@ -75,7 +75,7 @@
 
   let lastPath = null;
   function route() {
-    Speech.stop(); stopAudioBar();
+    if (!Player.usesSpeech()) Speech.stop(); // la lecture de la Bible continue d'une page à l'autre
     closeSheet(); closeSelbar(); document.getElementById("picker")?.remove();
     const raw = location.hash.replace(/^#\/?/, "");
     const [path, q] = raw.split("?");
@@ -95,6 +95,7 @@
         const h = document.querySelector(".topbar h1, .page-title, .home-top h1");
         document.title = "Philapp" + (h && path ? " · " + h.textContent : "");
         onScroll();
+        Player.onPage();
       };
       const samePage = path === lastPath;
       /* Transition animée seulement si la page est visible ; repli si le navigateur l'annule */
@@ -152,93 +153,11 @@
       </div>`;
   }
 
-  /* ───────── Lecture audio (voix) avec mini-lecteur ───────── */
-  function stopAudioBar() { try { hAudio && hAudio.pause(); } catch (e) {} document.getElementById("audiobar")?.remove(); document.body.classList.remove("has-audio"); }
-  /* Bible lue par une voix humaine (enregistrements WordProject, un fichier par chapitre).
-     Français : Louis Segond (7) · Anglais : King James (1). Sinon : voix de synthèse. */
-  let hAudio;
-  const HUMAN_LANG = { fr: 7, en: 1 };
-  const humanUrl = (lang, b, c) => `https://www.wordproaudio.net/bibles/app/audio/${HUMAN_LANG[lang]}/${b}/${c}.mp3`;
-  function listenHuman(root) {
-    const lang = versionById(S.version).lang;
-    if (!HUMAN_LANG[lang] || !navigator.onLine || S.voiceMode === "robot") return listenIn(root);
-    if (document.getElementById("audiobar")) { hAudio && hAudio.pause(); Speech.stop(); stopAudioBar(); return; }
-    const parts = $$(".text[data-b]", root).map(x => [+x.dataset.b, +x.dataset.c]);
-    if (!parts.length) return;
-    let i = 0;
-    hAudio = hAudio || new Audio();
-    const bar = document.createElement("div"); bar.id = "audiobar"; bar.className = "audiobar";
-    document.body.appendChild(bar); document.body.classList.add("has-audio");
-    const paint = () => {
-      const [b, c] = parts[i];
-      bar.innerHTML = `<div class="t"><b>${esc(bookName(b))} ${c}</b><span>${esc(t("audio_human"))} · <button data-au="robot" style="border:0;background:none;padding:0;text-decoration:underline;font-size:inherit;color:inherit">${esc(t("audio_robot"))}</button></span>
-        <i class="pg"><i id="au-pg"></i></i></div>
-        <button class="spd" data-au="rate">${hAudio.playbackRate}×</button>
-        <button class="iconbtn" data-au="prev" aria-label="${esc(t("prev"))}" ${i ? "" : "disabled"}>${icon("left", "sm")}</button>
-        <button class="iconbtn main-b" data-au="toggle" aria-label="${esc(t("listen"))}">${icon(hAudio.paused ? "play" : "pause", "sm")}</button>
-        <button class="iconbtn" data-au="next" aria-label="${esc(t("next"))}" ${i < parts.length - 1 ? "" : "disabled"}>${icon("right", "sm")}</button>
-        <button class="iconbtn" data-au="close" aria-label="${esc(t("stop"))}">${icon("x", "sm")}</button>`;
-    };
-    const play = k => {
-      i = k; const [b, c] = parts[i];
-      hAudio.src = humanUrl(lang, b, c); hAudio.playbackRate = S.audioRate || 1;
-      hAudio.play().catch(() => { stopAudioBar(); listenIn(root); });
-      paint();
-      $(`.text[data-b="${b}"][data-c="${c}"]`, root)?.scrollIntoView({ block: "start", behavior: "smooth" });
-    };
-    hAudio.onplay = hAudio.onpause = () => { const tg = bar.querySelector('[data-au="toggle"]'); if (tg) tg.innerHTML = icon(hAudio.paused ? "play" : "pause", "sm"); };
-    hAudio.ontimeupdate = () => { const p = document.getElementById("au-pg"); if (p && hAudio.duration) p.style.width = (hAudio.currentTime / hAudio.duration * 100) + "%"; };
-    hAudio.onended = () => { if (i < parts.length - 1) play(i + 1); else paint(); };
-    hAudio.onerror = () => { if (document.getElementById("audiobar") === bar) { stopAudioBar(); toast(t("offline_err").split(".")[0]); listenIn(root); } };
-    bar.addEventListener("click", ev => {
-      const k = ev.target.closest("[data-au]")?.dataset.au; if (!k) return;
-      if (k === "toggle") hAudio.paused ? hAudio.play() : hAudio.pause();
-      if (k === "prev") play(i - 1);
-      if (k === "next") play(i + 1);
-      if (k === "rate") { const r = [0.8, 0.9, 1, 1.15, 1.3]; S.audioRate = r[(r.indexOf(hAudio.playbackRate) + 1) % r.length] || 1; save(); hAudio.playbackRate = S.audioRate; paint(); }
-      if (k === "robot") { hAudio.pause(); stopAudioBar(); listenIn(root); }
-      if (k === "close") { hAudio.pause(); stopAudioBar(); }
-    });
-    play(0);
-  }
-  function listenIn(root) {
-    const vs = $$(".text .v", root);
-    if (!vs.length) return;
-    if (document.getElementById("audiobar")) { Speech.stop(); stopAudioBar(); return; }
-    const items = vs.map((el, i) => { const c = el.cloneNode(true); c.querySelectorAll("sup,.s,.fav").forEach(n => n.remove()); return { id: i, text: c.textContent.trim() }; });
-    const tx = vs[0].closest(".text"); const b = +tx.dataset.b, c = +tx.dataset.c;
-    let idx = 0, playing = false;
-    const bar = document.createElement("div"); bar.id = "audiobar"; bar.className = "audiobar";
-    document.body.appendChild(bar); document.body.classList.add("has-audio");
-    const paint = () => {
-      bar.innerHTML = `<div class="t"><b>${esc(bookName(b))} ${c}${vs[idx] ? ":" + vs[idx].dataset.v : ""}</b><span>${esc(versionById(S.version).short)} · <a href="${esc(safeUrl(YV.url(b, c, null, S.version, true)))}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(t("listen_yv"))}</a></span></div>
-        <button class="spd" data-au="rate">${S.rate}×</button>
-        <button class="iconbtn" data-au="prev" aria-label="${esc(t("prev"))}">${icon("back15", "sm")}</button>
-        <button class="iconbtn main-b" data-au="toggle" aria-label="${esc(t("listen"))}">${icon(playing ? "pause" : "play", "sm")}</button>
-        <button class="iconbtn" data-au="next" aria-label="${esc(t("next"))}">${icon("fwd15", "sm")}</button>
-        <button class="iconbtn" data-au="close" aria-label="${esc(t("stop"))}">${icon("x", "sm")}</button>`;
-    };
-    const mark = id => { vs.forEach(v => v.classList.remove("speaking")); if (id != null && vs[id]) { vs[id].classList.add("speaking"); vs[id].scrollIntoView({ block: "center", behavior: "smooth" }); } };
-    const play = from => {
-      idx = Math.max(0, Math.min(from, items.length - 1)); playing = true; paint();
-      Speech.speak(items.slice(idx), { onVerse: id => { if (id == null) return; idx = id; mark(id); const bt = bar.querySelector(".t b"); if (bt) bt.textContent = `${bookName(b)} ${c}:${vs[id].dataset.v}`; }, onEnd: () => { if (Speech.idx >= Speech.queue.length) { playing = false; mark(null); paint(); } } });
-    };
-    const pause = () => { playing = false; Speech.stop(); paint(); mark(idx); };
-    bar.addEventListener("click", ev => {
-      const k = ev.target.closest("[data-au]")?.dataset.au; if (!k) return;
-      if (k === "toggle") playing ? pause() : play(idx);
-      if (k === "prev") play(idx - 1);
-      if (k === "next") play(idx + 1);
-      if (k === "rate") { const r = [0.8, 0.9, 1, 1.1, 1.25]; S.rate = r[(r.indexOf(S.rate) + 1) % r.length] || 1; save(); play(idx); }
-      if (k === "close") { Speech.stop(); mark(null); stopAudioBar(); }
-    });
-    play(0);
-  }
-
   /* ───────── Lecteur média ───────── */
   let audio;
   function playMedia(x) {
     if (x.yt) {
+      Player.pause();
       sheet(`<h3 style="margin-bottom:12px">${esc(x.title)}</h3>
         <div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.yt)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(x.title)}"></iframe></div>
         <p class="small muted" style="margin-top:10px">${esc(x.speaker || "")}${x.date ? " · " + esc(new Date(x.date).toLocaleDateString(S.lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" })) : ""}</p>
@@ -248,6 +167,7 @@
     }
     if (x.audio) {
       if (!audio) audio = new Audio();
+      Player.pause();
       audio.src = x.audio; audio.play().catch(() => {});
       const cl = x.lyr && window.Cloud ? Cloud.all().find(c => c.id === x.lyr) : null;
       sheet(`<div style="display:flex;gap:14px;align-items:center">${cl && cl.image ? `<img src="${esc(cl.image)}" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover">` : `<span class="badge-ico terra" style="width:64px;height:64px;border-radius:18px">${icon(x.lyr ? "music" : "headphones", "lg")}</span>`}
@@ -335,6 +255,7 @@
   const A = {
     back: () => nav("#/"),
     "vod-listen": (el) => {
+      Player.pause();
       const txt = $("#vod-text")?.dataset.text; if (!txt) return;
       if (Speech.on) { Speech.stop(); el.classList.remove("on"); return; }
       const { m, d } = todayMD();
@@ -376,14 +297,14 @@
       el.disabled = false;
     },
     "rm-version": async (el) => { await Bible.remove(el.dataset.v); route(); },
-    "listen-reading": () => listenHuman($("#reader")),
-    "listen-chapter": () => listenHuman($(".reader")),
+    "listen-reading": () => Player.playPage(),
+    "listen-chapter": () => Player.playPage(),
     "text-size": () => textSheet(),
     "ui-scale": (el) => { S.uiScale = +el.dataset.v; save(); applyTheme(); $$('[data-act="ui-scale"]').forEach(b => b.classList.toggle("on", b === el)); },
     lh: (el) => { S.lh = +el.dataset.v; save(); applyTheme(); $$('[data-act="lh"]').forEach(b => b.classList.toggle("on", b === el)); },
     font: (el) => { S.font = el.dataset.v; save(); $$('[data-act="font"]').forEach(b => b.classList.toggle("on", b === el)); $$(".text").forEach(x => x.classList.toggle("sans", S.font === "sans")); $$(".preview-text").forEach(p => p.style.fontFamily = S.font === "sans" ? "var(--sans)" : ""); },
-    "voice-mode": (el) => { S.voiceMode = el.dataset.v; save(); $$('[data-act="voice-mode"]').forEach(b => b.classList.toggle("on", b === el)); },
-    "voice-test": () => { Speech.speak([{ id: 0, text: t("voice_sample") }], { lang: versionById(S.version).lang }); },
+    "voice-mode": (el) => { S.voiceMode = el.dataset.v; save(); Player.refresh(); $$('[data-act="voice-mode"]').forEach(b => b.classList.toggle("on", b === el)); },
+    "voice-test": () => { Player.pause(); Speech.speak([{ id: 0, text: t("voice_sample") }], { lang: versionById(S.version).lang }); },
     "nav-chapter": (el) => {
       const [, , b0, c0] = location.hash.match(/(bible)\/(\d+)\/(\d+)/) || []; let b = +b0, c = +c0 + (+el.dataset.dir);
       if (c < 1) { b--; c = BOOKS[b - 1][4]; } else if (c > BOOKS[b - 1][4]) { b++; c = 1; }
@@ -500,7 +421,7 @@
   document.addEventListener("input", ev => {
     const a = ev.target.dataset.act;
     if (a === "size") { S.size = +ev.target.value; save(); applyTheme(); $$("#size-v").forEach(x => x.textContent = S.size); }
-    if (a === "rate") { S.rate = +ev.target.value; save(); const r = $("#rate-v"); if (r) r.textContent = S.rate + "×"; }
+    if (a === "rate") { S.rate = S.audioRate = +ev.target.value; save(); const r = $("#rate-v"); if (r) r.textContent = S.rate + "×"; }
   });
   document.addEventListener("submit", ev => {
     const f = ev.target; const k = f.dataset.form; if (!k) return;

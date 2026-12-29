@@ -37,6 +37,8 @@ window.ICONS = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  skipb: '<path d="M19 5.5v13L9 12Z" class="f"/><path d="M5.5 5.5v13"/>',
+  skipf: '<path d="M5 5.5v13L15 12Z" class="f"/><path d="M18.5 5.5v13"/>',
   back15: '<path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5"/><path d="M4 4v4.5h4.5"/>',
   fwd15: '<path d="M20 12a8 8 0 1 1-2.3-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/>',
   flame: '<path d="M12 3c3.5 4 5.5 7 5 10.5-.5 3.5-2.7 6-5 6s-4.5-2.5-5-6C6.5 10 8.5 7 12 3Z"/>',

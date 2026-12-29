@@ -153,6 +153,9 @@
   };
 
   /* ---------- Voix (synthèse vocale) ---------- */
+  /* L'église a choisi des voix d'homme : on les met en premier et on ne propose pas les voix de femme connues */
+  const MAN = /\b(henri|r[eé]my|claude|paul|thomas|guy|ryan|daniel|david|mark|george|alain|nicolas|eric|brian|christopher|roger|steffan|andrew|james|alex|fred|aaron|arthur|gerard|j[eé]r[oô]me|antoine|fabrice|jean|thierry|jacques|rafiki|daudi|male)\b/i;
+  const WOMAN = /\b(denise|vivienne|[eé]lo[iï]se|hortense|julie|am[eé]lie|audrey|aur[eé]lie|marie|virginie|chantal|sylvie|charline|ariane|caroline|brigitte|c[eé]leste|coralie|jacqueline|jos[eé]phine|yvette|aria|jenny|sonia|libby|maisie|zira|hazel|susan|samantha|karen|moira|tessa|victoria|kate|serena|ava|allison|emma|michelle|ana|zuri|rehema|female)\b/i;
   const Speech = {
     on: false, queue: [], idx: 0, onVerse: null, onEnd: null,
     voiceFor(lang) {
@@ -165,9 +168,11 @@
     /* Classe les voix de la plus naturelle Ã  la plus robotique */
     ranked(want) {
       const score = v => (/natural|neural|online|premium|enhanced|wavenet/i.test(v.name) ? 40 : 0) + (/google/i.test(v.name) ? 20 : 0)
-        + (/denise|vivienne|henri|eloise|remy|aria|jenny|guy|sonia|libby/i.test(v.name) ? 10 : 0) + (v.localService ? 0 : 5)
+        + (MAN.test(v.name) ? 60 : WOMAN.test(v.name) ? -30 : 0) + (v.localService ? 0 : 5)
         + (/-(FR|CD|BE|CA)/i.test(v.lang) ? 2 : 0) - (/espeak|compact|robot/i.test(v.name) ? 50 : 0);
-      return speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(want)).sort((a, b) => score(b) - score(a));
+      const all = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(want)).sort((a, b) => score(b) - score(a));
+      const men = all.filter(v => !WOMAN.test(v.name) || v.name === S.voiceName);
+      return men.length ? men : all;
     },
     speak(items, { lang = vlang(), onVerse, onEnd, rate } = {}) {
       if (!("speechSynthesis" in window)) { toast("Synthèse vocale indisponible sur cet appareil"); return; }
@@ -179,14 +184,14 @@
     next() {
       if (!this.on) return;
       if (this.idx >= this.queue.length) { this.on = false; this.onEnd && this.onEnd(); return; }
-      const it = this.queue[this.idx];
+      const it = this.queue[this.idx], q = this.queue;
+      const step = () => { if (this.queue !== q || !this.on) return; this.idx++; this.next(); }; // ignore la fin d'une lecture déjà interrompue
       const u = new SpeechSynthesisUtterance(it.text);
       const v = this.voiceFor(this.lang); if (v) u.voice = v;
       u.lang = v ? v.lang : (this.lang === "en" ? "en-US" : this.lang === "sw" ? "sw-KE" : "fr-FR");
       u.rate = this.rate * 0.96; u.pitch = 1;
       u.onstart = () => this.onVerse && this.onVerse(it.id);
-      u.onend = () => { this.idx++; this.next(); };
-      u.onerror = () => { this.idx++; this.next(); };
+      u.onend = u.onerror = step;
       speechSynthesis.speak(u);
     },
     stop() { this.on = false; try { speechSynthesis.cancel(); } catch (e) {} this.onVerse && this.onVerse(null); this.onEnd && this.onEnd(); this.onVerse = this.onEnd = null; }
