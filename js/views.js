@@ -46,7 +46,6 @@
     const dayIndex = GUIDE[S.plan].slice(0, m).reduce((a, x) => a + x.length, 0) + d;
     const pct = Math.round(st.days / st.total * 100);
     const note = S.notes.find(n => n.dayKey === doneKey(m, d));
-    const a = S.alarm;
     const fav = S.fav[`${vref.b}:${vref.c}:${vref.v1}`];
     return `
     <section class="hh">
@@ -81,8 +80,7 @@
 
       <div class="lst">
         <a href="#/read/${m + 1}/${d}?notes=1"><span class="i">${icon("pen", "xs")}</span><span class="t"><b>${esc(t("my_thoughts"))}</b><span>${note && (note.text || note.cenacle) ? esc((note.text || note.cenacle).slice(0, 60)) + "…" : esc(t("thoughts_ph"))}</span></span>${icon("right", "xs chev")}</a>
-        <div><span class="i">${icon("alarm", "xs")}</span><a class="t" href="#/alarm-settings"><b>${esc(t("alarm_short"))}</b><span>${a.on ? esc(a.time.replace(":", "h")) : esc(t("alarm_off_sub"))}</span></a>
-          <label class="toggle sm"><input type="checkbox" data-act="alarm-on" ${a.on ? "checked" : ""}><i></i></label></div>
+        <a href="#/alarm-settings"><span class="i">${icon("alarm", "xs")}</span><span class="t"><b>${esc(t("alarm_short"))}</b><span>${esc(Reveil.line())}</span></span>${icon("right", "xs chev")}</a>
         ${Auth.enabled && !S.user ? `<a href="#/settings"><span class="i">${icon("user", "xs")}</span><span class="t"><b>${esc(t("join_title"))}</b><span>${esc(t("join_short"))}</span></span>${icon("right", "xs chev")}</a>` : ""}
         ${Cloud.pushState() === "ask" ? `<div><span class="i">${icon("bell", "xs")}</span><span class="t"><b>${esc(t("notifs_church"))}</b><span>${esc(t("notifs_sub"))}</span></span><label class="toggle sm"><input type="checkbox" data-act="push-on"><i></i></label></div>` : ""}
       </div>
@@ -704,7 +702,7 @@
 
       <div class="set-group"><span class="eyebrow">${esc(t("alarm"))}</span>
         <div class="list">
-          <a class="row" href="#/alarm-settings"><span class="badge-ico gold">${icon("alarm", "sm")}</span><div class="t"><b>${esc(t("alarm"))}</b><span>${S.alarm.on ? esc(S.alarm.time.replace(":", "h")) + " · " + S.alarm.days.length + "/7" : esc(t("alarm_sub"))}</span></div>${icon("right", "sm chev")}</a>
+          <a class="row" href="#/alarm-settings"><span class="badge-ico gold">${icon("alarm", "sm")}</span><div class="t"><b>${esc(t("alarm"))}</b><span>${esc(Reveil.line())}</span></div>${icon("right", "sm chev")}</a>
           ${notif ? `<button class="row" data-act="notif"><span class="badge-ico">${icon("bell", "sm")}</span><div class="t"><b>${esc(t("notifications"))}</b><span>${esc(notif === "granted" ? t("notif_on") : notif === "denied" ? t("notif_off") : t("notif_allow"))}</span></div></button>` : ""}
           <button class="row" data-act="vod-wall"><span class="badge-ico terra">${icon("wall", "sm")}</span><div class="t"><b>${esc(t("wallpaper"))}</b><span>${esc(t("wallpaper_sub"))}</span></div></button>
         </div>
@@ -763,35 +761,6 @@
     });
   };
 
-  V.alarmSettings = () => {
-    const a = S.alarm;
-    return `${topbar(t("alarm"), { back: true })}
-    <div class="page enter">
-      <section class="verse-card" style="text-align:center;padding:1.75rem 1.25rem"><span class="orb o1"></span><span class="orb o2"></span>
-        <div class="eyebrow">${esc(t("alarm"))}</div>
-        <input type="time" value="${esc(a.time)}" data-act="alarm-time" style="font-family:var(--serif);font-weight:300;font-size:3.75rem;border:0;background:none;text-align:center;width:100%;color:#fff;outline:none;color-scheme:dark;margin-top:6px">
-        <p class="small" style="opacity:.75">${esc(t("alarm_sub"))}</p>
-      </section>
-      ${NATIVE_APP === "4"
-        ? `<button class="btn block" data-act="alarm-native" style="margin-top:12px">${icon("alarm", "sm")} ${esc(L() === "en" ? "Phone alarm: rings even when the app is closed" : "Réveil du téléphone : sonne même application fermée")}</button>`
-        : /Android/i.test(navigator.userAgent) ? `<a class="btn ghost block" href="android/" style="margin-top:12px">${icon("alarm", "sm")} ${esc(L() === "en" ? "Android app 4.0: the alarm rings even when the app is closed" : "Appli Android 4.0 : le réveil sonne même application fermée")}</a>` : ""}
-      <div class="list" style="margin-top:12px">
-        <div class="row"><div class="t"><b>${esc(t("alarm_on"))}</b></div><label class="toggle"><input type="checkbox" data-act="alarm-on" ${a.on ? "checked" : ""}><i></i></label></div>
-        <div class="row" style="flex-direction:column;align-items:stretch"><b style="font-weight:650">${esc(t("alarm_days"))}</b>
-          <div style="display:flex;gap:6px;margin-top:10px">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="chip${a.days.includes(d) ? " on" : ""}" style="flex:1;padding:0;justify-content:center" data-act="alarm-day" data-d="${d}">${esc(t("days_short")[d])}</button>`).join("")}</div></div>
-        <div class="row"><div class="t"><b>${esc(t("alarm_sound"))}</b></div><label class="toggle"><input type="checkbox" data-act="alarm-sound" ${a.sound ? "checked" : ""}><i></i></label></div>
-        <div class="row"><div class="t"><b>${esc(t("alarm_voice"))}</b></div><label class="toggle"><input type="checkbox" data-act="alarm-voice" ${a.voice ? "checked" : ""}><i></i></label></div>
-      </div>
-      <p class="small muted" style="margin:12px 4px 0;line-height:1.6">${esc(t("alarm_note"))}</p>
-      <div style="display:grid;gap:10px;margin-top:16px">
-        <button class="btn sun" data-act="alarm-test">${icon("play", "sm")} ${esc(t("alarm_test"))}</button>
-        <button class="btn ghost" data-act="alarm-ics">${icon("calendar", "sm")} ${esc(t("alarm_ics"))}</button>
-      </div>
-      <div class="section"><div class="section-head"><h2>${esc(t("alarm_history"))}</h2><span class="small muted">${S.alarmLog.length}</span></div>
-        ${S.alarmLog.length ? `<div class="list">${S.alarmLog.slice(0, 30).map(l => `<div class="row"><span class="badge-ico ${l.kind === "read" ? "gold" : ""}">${icon(l.kind === "read" ? "book" : l.kind === "snooze" ? "alarm" : "bell", "sm")}</span><div class="t"><b>${esc(new Date(l.at).toLocaleString(L() === "en" ? "en-GB" : "fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</b><span>${esc(l.ref)}</span></div></div>`).join("")}</div>` : `<p class="muted small">${esc(t("no_history"))}</p>`}
-      </div>
-    </div>`;
-  };
 
   /* ───────────────────────── Le Cénacle ───────────────────────── */
   V.cenacle = () => {
@@ -860,9 +829,7 @@
       </div>
       <label class="field" style="margin-top:20px"><span>${esc(t("default_version"))}</span>
         <select class="select" data-act="onb-version" style="height:52px">${VERSIONS.map(v => `<option value="${v.id}"${S.version === v.id ? " selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
-      <label class="field"><span>${esc(t("remind_me"))}</span><input class="input" type="time" value="${esc(S.alarm.time)}" data-act="onb-time" style="height:52px"></label>
-      </div><div class="actions"><button class="btn block sun" data-act="onb-finish" data-alarm="1" style="height:52px">${esc(t("onb_cta"))}</button>
-      <button class="btn block ghost" data-act="onb-finish" style="height:46px">${esc(t("skip"))}</button></div></div>`;
+      </div><div class="actions"><button class="btn block sun" data-act="onb-finish" style="height:52px">${esc(t("onb_cta"))}</button></div></div>`;
   };
 
   V.notfound = () => `${topbar("Philapp", { back: true })}<div class="page"><div class="empty"><b>404</b><p><a class="link" href="#/">${esc(t("today"))}</a></p></div></div>`;

@@ -17,7 +17,7 @@ C'est une application web installable (PWA) : on l'ouvre via un lien, puis on l'
 | **Journal** | Notes spirituelles par catégories (méditation, révélation, prière, prédication…), verset associé, date automatique |
 | **Édification** | Vidéos YouTube de CMP Lubumbashi (enseignements, cultes, veillées), le direct, et un lecteur audio prêt pour des podcasts mp3 |
 | **Église** | Présentation, pasteurs, programme hebdomadaire, agenda, adresse et itinéraire, demande de prière, réseaux sociaux |
-| **Réveil spirituel** | Heure, jours, sonnerie douce, lecture à voix haute du verset, reporter / arrêter, historique. En plus, **export .ics** : le calendrier du téléphone rappelle la lecture de chaque jour, même application fermée |
+| **Réveil spirituel** | Un seul réveil, celui du téléphone (application Android, dossier `native/`), réglé uniquement dans la page « Réveil spirituel » (`js/reveil.js`). Sur iPhone et navigateur : rappels dans le calendrier (.ics) |
 | **Réglages** | Profil et photo, français / anglais, thème clair / sombre / auto, taille du texte, sauvegarde et restauration |
 
 ## Modifier les informations de l'église
@@ -43,7 +43,7 @@ Installation sur le téléphone : ouvrir le lien, puis
 ## Aller plus loin
 
 - **Play Store** : le site publié peut être converti en application Android (.aab) avec [PWABuilder](https://www.pwabuilder.com). Il faut un compte Google Play Console (25 $, payé une seule fois).
-- **Réveil natif** (qui sonne application fermée) et **comptes / commentaires partagés** (« Pensée du jour » commentée par les fidèles) : ils demandent une version native (Capacitor) et un serveur (Firebase, par exemple). C'est la phase 2.
+- **Comptes / commentaires partagés** (« Pensée du jour » commentée par les fidèles) : ils demandent une version native (Capacitor) et un serveur (Firebase, par exemple). C'est la phase 2.
 
 ## Sources et droits
 

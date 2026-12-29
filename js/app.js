@@ -20,7 +20,7 @@
     [/^settings$/, "church", () => VIEWS.settings(), () => VIEWS.settings.mount()],
     [/^versions$/, "church", () => VIEWS.versions(), () => VIEWS.versions.mount()],
     [/^alarm-settings$/, "today", () => VIEWS.alarmSettings()],
-    [/^alarm$/, "today", () => { setTimeout(() => Alarm.ring(true), 50); return VIEWS.today(); }, () => VIEWS.today.mount()],
+    [/^alarm$/, "today", () => { setTimeout(() => nav("#/alarm-settings", { replace: 1 })); return ""; }],
     [/^help$/, "church", () => VIEWS.help()],
     [/^onboarding$/, null, (m, q) => VIEWS.onboarding(q)]
   ];
@@ -356,7 +356,7 @@
     "mark-done": (el) => { S.done[doneKey(+el.dataset.m, +el.dataset.d)] = Date.now(); save(); $("#done-zone").innerHTML = doneZone(+el.dataset.m, +el.dataset.d, true); toast(t("marked_done")); setTimeout(() => $("#thoughts")?.scrollIntoView({ behavior: "smooth", block: "start" }), 600); },
     undone: (el) => { delete S.done[doneKey(+el.dataset.m, +el.dataset.d)]; save(); $("#done-zone").innerHTML = doneZone(+el.dataset.m, +el.dataset.d, false); },
     "toggle-done": (el) => { const k = doneKey(+el.dataset.m, +el.dataset.d); if (S.done[k]) delete S.done[k]; else S.done[k] = Date.now(); save(); el.classList.toggle("on", !!S.done[k]); el.closest(".dayrow")?.classList.toggle("done", !!S.done[k]); },
-    "set-plan": (el) => { S.plan = el.dataset.v; save(); route(); },
+    "set-plan": (el) => { S.plan = el.dataset.v; save(); Reveil.planChanged(); route(); },
     "open-picker": () => openPicker(),
     "pick-version": () => {
       Bible.downloaded().then(meta => {
@@ -443,14 +443,9 @@
     install: async () => { const e = window.__installEvt; if (!e) return; e.prompt(); await e.userChoice; window.__installEvt = null; route(); },
     "share-app": () => shareText(`Philapp — ${CHURCH.name}, ${CHURCH.city}\n${location.origin + location.pathname}`),
     export: () => { download(`philapp-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(S, null, 1), "application/json"); toast(t("backup_done")); },
-    "alarm-day": (el) => { const d = +el.dataset.d; const a = S.alarm; a.days = a.days.includes(d) ? a.days.filter(x => x !== d) : [...a.days, d]; save(); el.classList.toggle("on"); },
-    "alarm-test": () => Alarm.ring(true),
-    "alarm-ics": () => Alarm.ics(),
-    "alarm-native": () => { S.alarm.on = true; S.alarm.native = true; save(); location.href = nativeAlarmUrl(); },
     "onb-plan": (el) => { S.plan = el.dataset.v; if (el.dataset.v === "en" && S.version === "FRLSG" && S.lang === "en") S.version = "KJV"; save(); route(); },
     "onb-profile": () => { const f = document.querySelector('[data-form="onb-profile"]'); S.name = f.name.value.trim(); S.email = f.email.value.trim(); S.phone = f.phone.value.trim(); S.assembly = f.assembly.value.trim() || S.assembly; save(); nav("#/onboarding?s=2"); },
     "onb-finish": async (el) => {
-      if (el.dataset.alarm) { S.alarm.on = true; if ("Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch (e) {} } }
       S.onboarded = true; save(); nav("#/");
     }
   };
@@ -489,15 +484,10 @@
 
   document.addEventListener("change", ev => {
     const a = ev.target.dataset.act; const el = ev.target;
-    if (a === "alarm-time") { S.alarm.time = el.value; S.alarm.lastFired = ""; save(); if (S.alarm.on) toast(t("alarm_saved", { t: el.value })); }
-    if (a === "alarm-on") { S.alarm.on = el.checked; save(); if (el.checked) { toast(t("alarm_saved", { t: S.alarm.time })); if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } }
     if (a === "push-on") A["push-on"](el);
-    if (a === "alarm-sound") { S.alarm.sound = el.checked; save(); }
-    if (a === "alarm-voice") { S.alarm.voice = el.checked; save(); }
     if (a === "strong") { S.showStrong = el.checked; save(); }
     if (a === "voice") { S.voiceName = el.value; save(); A["voice-test"](); }
     if (a === "onb-version") { S.version = el.value; save(); }
-    if (a === "onb-time") { S.alarm.time = el.value; save(); }
     if (a === "photo" && el.files[0]) {
       const img = new Image(); const r = new FileReader();
       r.onload = () => { img.onload = () => { const cv = document.createElement("canvas"); const sz = 240; cv.width = cv.height = sz; const k = Math.max(sz / img.width, sz / img.height); const w = img.width * k, h = img.height * k; cv.getContext("2d").drawImage(img, (sz - w) / 2, (sz - h) / 2, w, h); S.photo = cv.toDataURL("image/jpeg", 0.85); save(); route(); }; img.src = r.result; };
@@ -591,7 +581,6 @@
     if (!navigator.onLine) { clearTimeout(p._t); p._t = setTimeout(() => { p.hidden = true; }, 4000); }
   }
   if (!navigator.onLine) offlinePill();
-  Alarm.check();
 })();
 
 /* Déverrouille la voix et le son dès le premier geste */

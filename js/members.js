@@ -62,7 +62,6 @@
   const GUEST_BLOCK = /^(alarm-|sel-fav|vod-fav|sel-note|mark-done|toggle-done|undone|share-cenacle|del-note|hl$)/;
   document.addEventListener("click", ev => {
     const el = ev.target.closest("[data-act]");
-    if (el && Member.isGuest() && el.dataset.act === "onb-finish" && el.dataset.alarm) { delete el.dataset.alarm; return; }
     if (!el || !Member.isGuest() || !GUEST_BLOCK.test(el.dataset.act)) return;
     ev.preventDefault(); ev.stopImmediatePropagation(); Member.lockSheet();
   }, true);
@@ -167,7 +166,7 @@
       [tx("Rencontrer le Cénacle en personne", "Meeting the Cenacle in person"), tx("Onglet Cénacle › « Demander une rencontre ». Réservé aux membres du CMP connectés.", "Cenacle tab › “Request a meeting”. For signed-in CMP members.")]
     ]],
     [tx("Lecture et réveil", "Reading and alarm"), [
-      [tx("Le réveil spirituel ne sonne pas", "The spiritual alarm doesn't ring"), tx("Sur Android, installez l'application Android 4.0 (Paramètres › Application Android) : le réveil sonne même application fermée. Dans le navigateur, l'application doit rester ouverte.", "On Android, install the Android app 4.0 (Settings › Android app): the alarm rings even when closed. In a browser, the app must stay open.")],
+      [tx("Le réveil spirituel ne sonne pas", "The spiritual alarm doesn't ring"), tx("Le réveil sonne avec l'application Android 4.1 (Paramètres › Application Android). Ouvrez Accueil › Réveil spirituel, choisissez l'heure et enregistrez, puis touchez « Tester le réveil et vérifier les autorisations » : tout doit être en vert. Sur iPhone et dans un navigateur, utilisez les rappels du calendrier.", "The alarm rings with the Android app 4.1 (Settings › Android app). Open Home › Spiritual alarm, choose the time and save, then tap “Test the alarm and check permissions”: everything should be green. On iPhone and in a browser, use calendar reminders.")],
       [tx("Lire sans Internet", "Reading offline"), tx("Ouvrez l'application une fois par jour avec Internet : elle garde 48 heures de lectures et de contenus. Pour toute la Bible hors ligne : Paramètres › Version par défaut › bouton de téléchargement.", "Open the app once a day online: it keeps 48 hours of readings and content. For the whole Bible offline: Settings › Default version › download button.")],
       [tx("Changer l'apparence", "Change the look"), tx("Paramètres › Général : thème clair ou sombre, et ton de couleur (Café, Noir, Bleu, Émeraude). Vous pouvez aussi agrandir le texte.", "Settings › General: light or dark theme and colour tone (Coffee, Black, Blue, Emerald). You can also enlarge the text.")]
     ]]
