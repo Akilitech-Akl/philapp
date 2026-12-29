@@ -118,28 +118,7 @@
   }
 
   /* ═════════ 3. Tutoriel d'ouverture ═════════ */
-  const TUTO = () => [
-    ["sparkle", tx("Bienvenue sur Philapp", "Welcome to Philapp"), tx("L'application du CMP Lubumbashi pour lire la Bible chaque jour, grandir et rester en lien avec l'église. Voici un petit tour en 1 minute.", "CMP Lubumbashi's app to read the Bible daily, grow and stay connected with the church. Here is a one-minute tour.")],
-    ["home", tx("Accueil", "Home"), tx("Chaque jour : le verset du jour (à écouter, partager ou mettre en fond d'écran) et la lecture du jour du guide 2027. Touchez « Lecture du jour » pour lire, puis marquez-la comme lue.", "Every day: the verse of the day (listen, share or set as wallpaper) and the day's reading from the 2027 guide. Tap “Reading of the day”, read, then mark it as done.")],
-    ["book", tx("Bible", "Bible"), tx("Toute la Bible en plusieurs versions, avec écoute audio. Touchez un verset pour le surligner, le mémoriser ou écrire une note. Glissez le doigt pour changer de chapitre.", "The whole Bible in several versions, with audio. Tap a verse to highlight it, memorise it or write a note. Swipe to change chapter.")],
-    ["plan", tx("Plan de lecture", "Reading plan"), tx("Le parcours de l'année, jour après jour. Votre progression s'affiche ici.", "The year's journey, day by day. Your progress shows here.")],
-    ["media", tx("Édification", "Edification"), tx("Cultes, enseignements, prières, podcasts, chants et albums photo de l'église.", "Services, teachings, prayers, podcasts, songs and church photo albums.")],
-    ["users", tx("Le Cénacle", "The Cenacle"), tx("La méthode LAMPE pour méditer, et un espace pour poser vos questions sur la Bible ou demander un rendez-vous avec le Cénacle.", "The LAMPE method to meditate, and a place to ask your Bible questions or request a meeting with the Cenacle.")],
-    ["church", tx("Église et pasteurs", "Church and pastors"), tx("Le programme, l'adresse et les pasteurs : touchez un pasteur pour voir sa présentation, ses jours de disponibilité et demander un rendez-vous.", "Schedule, address and pastors: tap a pastor to see their profile, availability and request an appointment.")],
-    ["help", tx("Besoin d'aide ?", "Need help?"), tx("Le bouton « ? » en haut de l'accueil ouvre l'Aide : toutes les réponses aux questions fréquentes. Vous pouvez revoir ce tutoriel à tout moment.", "The “?” button at the top of Home opens Help: answers to frequent questions. You can replay this tour any time.")]
-  ];
-  Member.tutorial = (i = 0) => {
-    document.getElementById("tuto")?.remove();
-    const all = TUTO(); const s = all[i]; if (!s) { S.tutoDone = true; save(); return; }
-    const el = document.createElement("div"); el.id = "tuto"; el.className = "tuto"; el.setAttribute("role", "dialog");
-    el.innerHTML = `<div class="tuto-card enter">
-      <div class="tuto-ico">${icon(s[0], "lg")}</div>
-      <h2>${esc(s[1])}</h2><p>${esc(s[2])}</p>
-      <div class="dots">${all.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>
-      <div class="tuto-acts"><button class="btn ghost sm" data-m="tuto-skip">${esc(tx("Passer", "Skip"))}</button>
-        <button class="btn sm" data-m="tuto-next" data-i="${i + 1}">${esc(i === all.length - 1 ? tx("C'est parti !", "Let's go!") : tx("Suivant", "Next"))} ${icon("right", "xs")}</button></div></div>`;
-    document.body.appendChild(el);
-  };
+  Member.tutorial = () => Guide.start();   // js/guide.js
 
   /* ═════════ 4. Aide (FAQ) ═════════ */
   const FAQ = () => [
@@ -166,6 +145,8 @@
       [tx("Rencontrer le Cénacle en personne", "Meeting the Cenacle in person"), tx("Onglet Cénacle › « Demander une rencontre ». Réservé aux membres du CMP connectés.", "Cenacle tab › “Request a meeting”. For signed-in CMP members.")]
     ]],
     [tx("Lecture et réveil", "Reading and alarm"), [
+      [tx("Comment surligner ou mémoriser un verset ?", "How do I highlight or memorise a verse?"), tx("Touchez le verset, puis une couleur ou « Mémoriser ». Pour les retrouver : ouvrez la Bible et touchez l'étoile en haut.", "Tap the verse, then a colour or “Memorise”. To find them again: open the Bible and tap the star at the top.")],
+      [tx("Où sont mes notes ?", "Where are my notes?"), tx("Touchez « Mes notes » en haut de l'écran. Elles sont rangées par mois et par semaine. Ouvrez une note pour l'envoyer à la personne de votre choix.", "Tap “My notes” at the top of the screen. They are sorted by month and week. Open a note to send it to a person you choose.")],
       [tx("Le réveil spirituel ne sonne pas", "The spiritual alarm doesn't ring"), tx("Le réveil sonne avec l'application Android 4.1 (Paramètres › Application Android). Ouvrez Accueil › Réveil spirituel, choisissez l'heure et enregistrez, puis touchez « Tester le réveil et vérifier les autorisations » : tout doit être en vert. Sur iPhone et dans un navigateur, utilisez les rappels du calendrier.", "The alarm rings with the Android app 4.1 (Settings › Android app). Open Home › Spiritual alarm, choose the time and save, then tap “Test the alarm and check permissions”: everything should be green. On iPhone and in a browser, use calendar reminders.")],
       [tx("Lire sans Internet", "Reading offline"), tx("Ouvrez l'application une fois par jour avec Internet : elle garde 48 heures de lectures et de contenus. Pour toute la Bible hors ligne : Paramètres › Version par défaut › bouton de téléchargement.", "Open the app once a day online: it keeps 48 hours of readings and content. For the whole Bible offline: Settings › Default version › download button.")],
       [tx("Changer l'apparence", "Change the look"), tx("Paramètres › Général : thème clair ou sombre, et ton de couleur (Café, Noir, Bleu, Émeraude). Vous pouvez aussi agrandir le texte.", "Settings › General: light or dark theme and colour tone (Coffee, Black, Blue, Emerald). You can also enlarge the text.")]
@@ -174,7 +155,7 @@
   V.help = () => `${topbar(tx("Aide", "Help"))}
     <div class="page enter help">
       <div class="card help-hero"><div class="badge-ico gold">${icon("help", "sm")}</div><div><b>${esc(tx("Comment pouvons-nous vous aider ?", "How can we help?"))}</b><p class="small muted">${esc(tx("Les réponses aux questions fréquentes. Touchez une question pour lire la réponse.", "Answers to frequent questions. Tap a question to read the answer."))}</p></div></div>
-      <button class="btn soft block" data-m="tuto-replay" style="margin-top:12px">${icon("play", "xs")} ${esc(tx("Revoir le tutoriel", "Replay the tour"))}</button>
+      <button class="btn soft block" data-m="tuto-replay" style="margin-top:12px">${icon("play", "xs")} ${esc(tx("Revoir le guide de départ", "Replay the getting-started guide"))}</button>
       ${FAQ().map(([h, qs]) => `<div class="set-group"><span class="eyebrow">${esc(h)}</span><div class="faq">${qs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div></div>`).join("")}
       <div class="card" style="margin-top:18px"><b>${esc(tx("Toujours bloqué ?", "Still stuck?"))}</b><p class="small muted" style="margin:4px 0 10px">${esc(tx("Écrivez à l'église, nous vous répondrons.", "Write to the church, we'll get back to you."))}</p>
         <a class="btn sm soft" href="mailto:${esc(CHURCH.email)}?subject=${encodeURIComponent("Philapp · Aide")}">${icon("mail", "xs")} ${esc(CHURCH.email)}</a></div>
@@ -450,7 +431,7 @@
     if (up) h = h.replace('<div class="page enter home">', `<div class="page enter home"><a class="banner rdv-banner" href="#/church">${icon("calendar", "xs")}<span>${esc(tx(`Rendez-vous ${up.date === today ? "aujourd'hui" : fmtDay(up.date)} à ${hm(up.time)} · ${up.kind === "cenacle" ? "Cénacle" : up.pastorName}`, `Appointment ${up.date === today ? "today" : fmtDay(up.date)} at ${hm(up.time)} · ${up.kind === "cenacle" ? "Cenacle" : up.pastorName}`))}</span>${icon("right", "xs")}</a>`);
     return h;
   };
-  V.today.mount = (...a) => { origTodayMount && origTodayMount(...a); if (S.onboarded && !S.tutoDone && !document.getElementById("tuto")) setTimeout(() => Member.tutorial(0), 600); else if (S.onboarded && !S.status && !Member._asked) { Member._asked = 1; setTimeout(statusSheet, 900); } if (S.user) loadAppts().then(localReminder); };
+  V.today.mount = (...a) => { origTodayMount && origTodayMount(...a); if (S.onboarded && !S.tutoDone && !Guide.on) setTimeout(() => { if (/^#?\/?$/.test(location.hash)) Member.tutorial(); }, 600); else if (S.onboarded && !S.status && !Member._asked) { Member._asked = 1; setTimeout(statusSheet, 900); } if (S.user) loadAppts().then(localReminder); };
 
   /* Paramètres : statut, aide, ton, photo */
   const origSettings = V.settings;
@@ -458,7 +439,7 @@
     let h = origSettings();
     h = h.replace(/(<div class="card profile-card">[\s\S]*?<div class="t"><b>[^<]*<\/b><span>)([^<]*)(<\/span>)/, `$1$2$3<span class="status-pill${Member.isGuest() ? " guest" : ""}">${esc(Member.label())}</span><label class="small link photo-link">${esc(tx("Changer la photo", "Change photo"))}<input type="file" accept="image/*" data-act="photo" hidden></label>`);
     h = h.replace(/<button class="btn sm soft" data-act="edit-profile">/, `<button class="btn sm soft" data-m="profile-status">`);
-    h = h.replace(/(<div class="set-group"><span class="eyebrow">[^<]*<\/span>\s*<div class="list">\s*<a class="row" href="#\/versions">)/, `<a class="card admin-link help-link" href="#/help"><span class="badge-ico gold">${icon("help", "sm")}</span><span class="t"><b>${esc(tx("Aide et questions fréquentes", "Help & FAQ"))}</b><span>${esc(tx("Présentation de l'application, rendez-vous, compte…", "About the app, appointments, account…"))}</span></span>${icon("right", "sm chev")}</a>$1`);
+    h = h.replace(/(<div class="set-group"><span class="eyebrow">[^<]*<\/span>\s*<div class="list">\s*<a class="row" href="#\/versions">)/, `<a class="card admin-link help-link" href="#/help"><span class="badge-ico gold">${icon("help", "sm")}</span><span class="t"><b>${esc(tx("Aide et questions fréquentes", "Help & FAQ"))}</b><span>${esc(tx("Présentation de l'application, rendez-vous, compte…", "About the app, appointments, account…"))}</span></span>${icon("right", "sm chev")}</a><button class="card admin-link help-link" data-m="tuto-replay" style="width:100%;text-align:left"><span class="badge-ico gold">${icon("play", "sm")}</span><span class="t"><b>${esc(tx("Revoir le guide de départ", "Replay the getting-started guide"))}</b><span>${esc(tx("Lire, écouter, noter, suivre le plan", "Read, listen, write, follow the plan"))}</span></span>${icon("right", "sm chev")}</button>$1`);
     h = h.replace(/(data-act="theme" data-v="auto"[\s\S]*?<\/div><\/div>)/, `$1${toneSettings()}`);
     return h;
   };
@@ -479,9 +460,7 @@
     if (m === "chan") { const f = el.closest("form"); f.elements.channel.value = el.dataset.v; el.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === el)); return; }
     if (m === "onb-save") { const p = readProfile(document.querySelector('[data-mform="onb"]')); if (!p) return; storeProfile(p); nav("#/onboarding?s=2"); return; }
     if (m === "onb-guest") { const f = document.querySelector('[data-mform="onb"]'); storeProfile({ civ: f.elements.civ.value, name: f.elements.name.value.trim(), email: "", phone: "", status: "guest", church: "" }); nav("#/onboarding?s=2"); return; }
-    if (m === "tuto-next") { Member.tutorial(+el.dataset.i); return; }
-    if (m === "tuto-skip") { document.getElementById("tuto")?.remove(); S.tutoDone = true; save(); return; }
-    if (m === "tuto-replay") { Member.tutorial(0); return; }
+    if (m === "tuto-replay") { Member.tutorial(); return; }
     if (m === "tone") { S.tone = el.dataset.v; save(); applyTone(); document.querySelectorAll(".tone").forEach(b => b.classList.toggle("on", b === el)); return; }
     if (m === "pastor") { pastorSheet(el.dataset.p); return; }
     if (m === "appt-new") { closeSheet(); apptForm("pastor", el.dataset.p); return; }

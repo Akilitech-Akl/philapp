@@ -30,7 +30,7 @@
   /* Quand le plan arrive à un nouveau livre, sa présentation s'ouvre une fois avant la lecture. */
   window.bookGate = (m, d, q) => {
     m = +m - 1; d = +d;
-    if (new URLSearchParams(q || "").get("notes") || isDone(m, d)) return false;
+    if (new URLSearchParams(q || "").get("notes") || /guide=1/.test(q || "") || isDone(m, d)) return false;
     const b = newBookOn(m, d);
     if (!b || !GUIDE.cards.fr[b] || (S.introSeen || {})[`${S.plan}:${b}`]) return false;
     setTimeout(() => nav(`#/book/${b}?day=${m + 1}-${d}`, { replace: 1 }));

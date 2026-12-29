@@ -18,6 +18,7 @@ C'est une application web installable (PWA) : on l'ouvre via un lien, puis on l'
 | **Édification** | Vidéos YouTube de CMP Lubumbashi (enseignements, cultes, veillées), le direct, et un lecteur audio prêt pour des podcasts mp3 |
 | **Église** | Présentation, pasteurs, programme hebdomadaire, agenda, adresse et itinéraire, demande de prière, réseaux sociaux |
 | **Lecture** | `js/versets.js` (surlignés, à mémoriser, favoris) et `js/swipe.js` (changer de chapitre au doigt) |
+| **Guide de départ** | `js/guide.js` (montre les éléments dans l'application ; revoir depuis la FAQ ou les Paramètres) |
 | **Mes notes** | `js/carnet.js` (carnet par mois et semaine, brouillon, envoi à une personne) |
 | **Livres et plan** | `js/livres.js` (plan de lecture, présentation des livres) |
 | **Lecteur audio** | `js/player.js` : barre toujours présente sur les pages de lecture, l'écoute continue d'une page à l'autre ; lecteur homme (WordProject) ou voix du téléphone |
