@@ -553,7 +553,7 @@
 
       <div class="set-group"><span class="eyebrow">${esc(t("general"))}</span>
         <div class="list">
-          <div class="set-block"><b>${esc(t("ui_size"))}</b><div class="seg" style="margin-top:10px">${[[.92, 0], [1, 1], [1.1, 2]].map(([v, i]) => `<button class="${Math.abs(ui - v) < .01 ? "on" : ""}" data-act="ui-scale" data-v="${v}">${esc(t("ui_sizes")[i])}</button>`).join("")}</div></div>
+          <div class="set-block"><b>${esc(t("ui_size"))}</b><span>${esc(t("ui_size_sub"))}</span><div class="seg txt-sizes" style="margin-top:10px">${[[.92, 0], [1, 1], [1.25, 2]].map(([v, i]) => `<button class="${Math.abs(ui - v) < .01 ? "on" : ""}" data-act="ui-scale" data-v="${v}"><i aria-hidden="true">A</i>${esc(t("ui_sizes")[i])}</button>`).join("")}</div></div>
           <div class="set-block"><b>${esc(t("language"))}</b><div class="seg" style="margin-top:10px"><button class="${L() === "fr" ? "on" : ""}" data-act="lang" data-v="fr">Français</button><button class="${L() === "en" ? "on" : ""}" data-act="lang" data-v="en">English</button></div></div>
           <div class="set-block"><b>${esc(t("theme"))}</b><div class="seg" style="margin-top:10px">${["light", "dark", "auto"].map(k => `<button class="${S.theme === k ? "on" : ""}" data-act="theme" data-v="${k}">${icon(k === "light" ? "sun" : k === "dark" ? "moon" : "refresh", "xs")} ${esc(t(k))}</button>`).join("")}</div></div>
         </div>

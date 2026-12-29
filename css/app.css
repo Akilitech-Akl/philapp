@@ -457,7 +457,7 @@ input[type="range"] { accent-color: var(--gold); width: 100%; }
 .bookcard ul { margin: 0; padding-left: 1.1rem; }
 
 /* ── Église ───────────────────────────────────────────────────── */
-.church-hero { position: relative; overflow: hidden; margin: 0 -1.25rem; padding: calc(5rem + var(--safe-t)) 1.5rem 1.75rem; min-height: 23rem; display: flex; flex-direction: column; justify-content: flex-end; color: #fff; background: var(--navy); isolation: isolate; }
+.church-hero { position: relative; overflow: hidden; margin: 0 -1.15rem; padding: calc(5rem + var(--safe-t)) 1.5rem 1.75rem; min-height: 23rem; display: flex; flex-direction: column; justify-content: flex-end; color: #fff; background: var(--navy); isolation: isolate; }
 @media (min-width: 680px) { .church-hero { margin: 1rem 0 0; border-radius: 1.75rem; } }
 .church-hero img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; animation: kenburns 26s ease-in-out infinite alternate; }
 @keyframes kenburns { from { transform: scale(1.05); } to { transform: scale(1.2) translate(-2%, -2%); } }
@@ -578,7 +578,7 @@ input[type="range"] { accent-color: var(--gold); width: 100%; }
 
 .skeleton { background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 8px; height: 16px; margin: 8px 0; }
 @keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-.foot-note { font-size: 12px; color: var(--muted); text-align: center; margin: 32px 0 8px; line-height: 1.6; }
+.foot-note { font-size: .857rem; color: var(--muted); text-align: center; margin: 32px 0 8px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ── Lettrage Philapp ─────────────────────────────────────────── */
@@ -772,11 +772,11 @@ footer.partners .pg { opacity: 1; }
 .admin-link .t { flex: 1; } .admin-link b { display: block; font-size: .86rem; } .admin-link .t span { font-size: .72rem; color: var(--muted); }
 .tabs button { font-size: .74rem; gap: 4px; padding: 0 4px; }
 /* Bandeau d'accueil (Réglages de l'app) */
-.banner { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 11px 14px; border-radius: 14px; background: color-mix(in srgb, var(--gold, #C8963E) 14%, var(--surface, #fff)); color: var(--ink, #2A1A12); font-size: 13.5px; line-height: 1.35; text-decoration: none; border: 1px solid color-mix(in srgb, var(--gold, #C8963E) 30%, transparent); }
+.banner { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 11px 14px; border-radius: 14px; background: color-mix(in srgb, var(--gold, #C8963E) 14%, var(--surface, #fff)); color: var(--ink, #2A1A12); font-size: .964rem; line-height: 1.35; text-decoration: none; border: 1px solid color-mix(in srgb, var(--gold, #C8963E) 30%, transparent); }
 .banner span { flex: 1; }
 .banner svg { flex: none; }
 /* Hors ligne */
-.offline-pill { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); z-index: 60; background: #2A1A12; color: #fff; font-size: 12px; padding: 6px 12px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; transition: opacity .3s; }
+.offline-pill { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); z-index: 60; background: #2A1A12; color: #fff; font-size: .857rem; padding: 6px 12px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; transition: opacity .3s; }
 .offline-pill[hidden] { display: block; opacity: 0; }
 
 /* ══════════ Tons de couleur (Paramètres › Ton de l'application) ══════════ */
@@ -1060,3 +1060,21 @@ body.pl-open { overflow: hidden; }
 .swipe-zone { touch-action: pan-y pinch-zoom; min-height: 45vh; }
 .hh-top .quick .avatar { width: 36px; height: 36px; }
 @media (max-width: 359px) { .quick a { min-width: 42px; padding: 0 2px; } .quick .avatar { margin-left: 2px; } }
+
+/* ───────── Taille du texte ───────── */
+.txt-sizes button { height: 58px; flex-direction: column; gap: 0; }
+.txt-sizes i { font-family: var(--serif); font-style: normal; line-height: 1.2; }
+.txt-sizes button:nth-child(1) i { font-size: 14px; } .txt-sizes button:nth-child(2) i { font-size: 18px; } .txt-sizes button:nth-child(3) i { font-size: 24px; }
+/* En « Grand » seulement : place pour les libellés, rien ne change aux autres tailles */
+.txt-l .tabs button { flex-direction: column; gap: 1px; height: 54px; min-width: 0; padding: 0 2px; }
+.txt-l .lst .t span { white-space: normal; }
+.txt-l .visit-card .btn { height: auto; min-height: 42px; white-space: normal; text-align: left; }
+@media (max-width: 359px) {
+  .txt-l .topbar h1 { font-size: .9rem; }
+  .txt-l .topbar .iconbtn, .txt-l .bible-bar .in .iconbtn { width: 32px; }
+  .txt-l .bible-bar .in { gap: 2px; padding: 0 8px; }
+  .txt-l .bible-bar .pill { font-size: .8rem; padding: 0 8px; }
+}
+.txt-l .bible-bar .pill { font-size: .7rem; padding: 0 9px; gap: 3px; }
+.txt-l .bible-bar .in { gap: 2px; padding: 0 6px 0 10px; }
+.txt-l .btn.block { height: auto; min-height: 48px; padding-top: 6px; padding-bottom: 6px; white-space: normal; }

@@ -13,6 +13,7 @@
   try { S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { S = Object.assign({}, DEFAULTS); }
   S.alarm = Object.assign({}, DEFAULTS.alarm, S.alarm || {});
   if (!S.version) S.version = S.lang === "en" ? "KJV" : "FRLSG";
+  if (S.uiScale === 1.1) S.uiScale = 1.25; // ancien réglage « Grande », presque invisible
   window.S = S;
   window.save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -33,9 +34,9 @@
     const r = document.documentElement;
     const dark = S.theme === "dark" || (S.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
     r.setAttribute("data-theme", dark ? "dark" : "light");
-    r.style.setProperty("--read-size", S.size + "px");
+    r.style.setProperty("--read-size", S.size * (S.uiScale || 1) + "px");
     r.style.setProperty("--read-lh", S.lh || 1.8);
-    r.style.setProperty("--ui-scale", S.uiScale || 1);
+    r.style.setProperty("--ui-scale", S.uiScale || 1); r.classList.toggle("txt-l", S.uiScale > 1);
     r.lang = S.lang;
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#14110E" : "#FBF7F1";
   };
