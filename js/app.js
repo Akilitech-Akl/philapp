@@ -9,7 +9,7 @@
     [/^bible$/, "bible", () => { const l = S.last || { b: 43, c: 1 }; setTimeout(() => nav(`#/bible/${l.b}/${l.c}`, { replace: 1 })); return ""; }],
     [/^bible\/(\d+)\/(\d+)$/, "bible", (m, q) => VIEWS.chapter(m[1], m[2], q), (m, q) => VIEWS.chapter.mount(m[1], m[2], q)],
     [/^search$/, "bible", (m, q) => VIEWS.search(q), (m, q) => VIEWS.search.mount(q)],
-    [/^favorites$/, "bible", () => VIEWS.favorites(), () => VIEWS.favorites.mount()],
+    [/^favorites$/, "bible", (m, q) => VIEWS.favorites(q), () => VIEWS.favorites.mount()],
     [/^plan$/, "plan", (m, q) => VIEWS.plan(q), (m, q) => VIEWS.plan.mount(q)],
     [/^book\/(\d+)$/, "plan", (m, q) => VIEWS.book(m[1], q), (m, q) => VIEWS.book.mount(m[1], q)],
     [/^journal$/, "today", (m, q) => VIEWS.journal(q)],
@@ -100,7 +100,7 @@
       const samePage = path === lastPath;
       /* Transition animée seulement si la page est visible ; repli si le navigateur l'annule */
       let painted = false; const once = () => { if (!painted) { painted = true; paint(); } };
-      if (document.startViewTransition && !samePage && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!window.__slide && document.startViewTransition && !samePage && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         try { const vt = document.startViewTransition(once); vt.ready.catch(() => {}); vt.finished.catch(() => {}); vt.updateCallbackDone.catch(() => once()); } catch (e) { once(); }
         setTimeout(once, 400);
       } else once();
@@ -132,7 +132,7 @@
     const ordered = [...sel].sort((a, b) => a.b - b.b || a.c - b.c || a.v - b.v);
     const f = ordered[0], l = ordered[ordered.length - 1];
     const ref = `${bookName(f.b)} ${f.c}:${f.v}${l.v !== f.v || l.c !== f.c ? "-" + (l.c !== f.c ? l.c + ":" : "") + l.v : ""}`;
-    const txt = ordered.map(s => { const c = s.el.cloneNode(true); c.querySelectorAll("sup,.s,.fav").forEach(n => n.remove()); return c.textContent.trim(); }).join(" ");
+    const txt = ordered.map(s => { const c = s.el.cloneNode(true); c.querySelectorAll("sup,.s,.fav,.memo").forEach(n => n.remove()); return c.textContent.trim(); }).join(" ");
     return { txt, ref, f };
   }
   function showSelbar() {
@@ -140,11 +140,12 @@
     if (!sel.length) { bar && bar.remove(); return; }
     if (!bar) { bar = document.createElement("div"); bar.id = "selbar"; bar.className = "selbar"; document.body.appendChild(bar); }
     const { ref, f } = selText();
-    const allFav = selKeys().every(k => S.fav[k]);
+    const allFav = selKeys().every(k => S.fav[k]), allMem = selKeys().every(k => S.mem[k]);
     bar.innerHTML = `<div class="hd"><b>${esc(ref)}</b><a class="btn sm ghost" href="${esc(safeUrl(YV.url(f.b, f.c, f.v)))}" target="_blank" rel="noopener">YouVersion ${icon("external", "xs")}</a><button class="iconbtn" data-act="sel-close" aria-label="${esc(t("cancel"))}">${icon("x")}</button></div>
-      <div class="swatches">${["gold", "blue", "green", "rose"].map(c => `<button data-act="hl" data-c="${c}" style="background:var(--hl-${c})" aria-label="${c}"></button>`).join("")}
+      <div class="swatches">${["gold", "blue", "green", "rose"].map(c => `<button data-act="hl" data-c="${c}" style="background:var(--hl-${c})" class="${selKeys().every(k => S.hl[k] === c) ? "on" : ""}" aria-label="${esc(hlName(c))}"></button>`).join("")}
         <button data-act="hl" data-c="" style="display:grid;place-items:center;background:var(--surface)" aria-label="${esc(t("clear"))}">${icon("x", "xs")}</button></div>
       <div class="actgrid">
+        <button data-act="sel-mem" class="${allMem ? "on" : ""}">${icon("bookmark")}${esc(S.lang === "en" ? "Memorise" : "Mémoriser")}</button>
         <button data-act="sel-fav" class="${allFav ? "on" : ""}">${icon("star")}${esc(t("favorite"))}</button>
         <button data-act="sel-copy">${icon("copy")}${esc(t("copy"))}</button>
         <button data-act="sel-share">${icon("share")}${esc(t("share"))}</button>
@@ -305,11 +306,12 @@
     font: (el) => { S.font = el.dataset.v; save(); $$('[data-act="font"]').forEach(b => b.classList.toggle("on", b === el)); $$(".text").forEach(x => x.classList.toggle("sans", S.font === "sans")); $$(".preview-text").forEach(p => p.style.fontFamily = S.font === "sans" ? "var(--sans)" : ""); },
     "voice-mode": (el) => { S.voiceMode = el.dataset.v; save(); Player.refresh(); $$('[data-act="voice-mode"]').forEach(b => b.classList.toggle("on", b === el)); },
     "voice-test": () => { Player.pause(); Speech.speak([{ id: 0, text: t("voice_sample") }], { lang: versionById(S.version).lang }); },
-    "nav-chapter": (el) => {
-      const [, , b0, c0] = location.hash.match(/(bible)\/(\d+)\/(\d+)/) || []; let b = +b0, c = +c0 + (+el.dataset.dir);
-      if (c < 1) { b--; c = BOOKS[b - 1][4]; } else if (c > BOOKS[b - 1][4]) { b++; c = 1; }
-      nav(`#/bible/${b}/${c}`);
-    },
+    "nav-chapter": (el) => Swipe.go(+el.dataset.dir),
+    "verse-remove": (el) => Versets.remove(el),
+    "mem-hide": (el) => Versets.hide(el),
+    "mem-ok": (el) => Versets.known(el),
+    "sel-mem": () => { const on = Versets.toggle(selKeys());
+      sel.forEach(s => { const f = s.el.querySelector(".memo"); if (!on && f) f.remove(); if (on && !f) s.el.querySelector("sup").insertAdjacentHTML("afterend", MEMO); }); closeSelbar(); },
     retry: () => route(),
     "sel-close": () => closeSelbar(),
     hl: (el) => { selKeys().forEach(k => { if (el.dataset.c) S.hl[k] = el.dataset.c; else delete S.hl[k]; }); save();

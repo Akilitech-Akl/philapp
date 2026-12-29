@@ -140,11 +140,11 @@
 
   const FBV = "10.12.2";
   const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-  const stateJSON = () => JSON.stringify({ notes: S.notes, done: S.done, fav: S.fav, hl: S.hl, plan: S.plan, version: S.version });
+  const stateJSON = () => JSON.stringify({ notes: S.notes, done: S.done, fav: S.fav, hl: S.hl, mem: S.mem, plan: S.plan, version: S.version });
   let lastSync = "";
   function mergeState(r) {
     if (Array.isArray(r.notes)) { const ids = new Set(S.notes.map(n => n.id)); r.notes.forEach(n => { if (!ids.has(n.id)) S.notes.push(n); }); }
-    ["done", "fav", "hl"].forEach(k => { if (r[k] && typeof r[k] === "object") S[k] = Object.assign({}, r[k], S[k] || {}); });
+    ["done", "fav", "hl", "mem"].forEach(k => { if (r[k] && typeof r[k] === "object") S[k] = Object.assign({}, r[k], S[k] || {}); });
   }
   if (FB) {
     setInterval(() => Cloud.syncNow(), 30000);

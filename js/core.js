@@ -5,7 +5,7 @@
     onboarded: false, name: "", assembly: "CMP Lubumbashi", photo: "",
     lang: (navigator.language || "fr").startsWith("en") ? "en" : "fr",
     plan: "fr", version: "", theme: "auto", size: 18, rate: 1, showStrong: true, uiScale: 1, lh: 1.8, font: "serif", voiceName: "", user: null,
-    done: {}, introSeen: {}, notes: [], hl: {}, fav: {}, last: null,
+    done: {}, introSeen: {}, notes: [], hl: {}, fav: {}, mem: {}, last: null,
     alarm: { on: false, time: "05:30", days: [0, 1, 2, 3, 4, 5, 6], sound: true, voice: true, lastFired: "", snoozeUntil: 0 },
     alarmLog: []
   };

@@ -192,6 +192,7 @@
   }
 
   /* Remplit un conteneur avec le texte d'un chapitre */
+  window.MEMO = `<span class="memo">${icon("bookmark")}</span>`;
   async function fillChapter(el, b, c, ver = S.version, focusV) {
     try {
       const vs = await Bible.chapter(ver, b, c);
@@ -200,7 +201,7 @@
         const k = `${b}:${c}:${x.v}`;
         let txt = esc(Bible.clean(x.t, strong));
         if (strong) txt = txt.replace(/⁣(\d+)⁣/g, '<span class="s" data-s="$1">$1</span>');
-        return `<span class="v${S.hl[k] ? " hl-" + S.hl[k] : ""}" data-v="${x.v}"><sup>${x.v}</sup>${S.fav[k] ? '<span class="fav"></span>' : ""}${txt} </span>`;
+        return `<span class="v${S.hl[k] ? " hl-" + S.hl[k] : ""}" data-v="${x.v}"><sup>${x.v}</sup>${S.fav[k] ? '<span class="fav"></span>' : ""}${S.mem[k] ? MEMO : ""}${txt} </span>`;
       }).join("");
       el.dataset.ver = ver;
       if (focusV) { const t0 = $(`.v[data-v="${focusV}"]`, el); if (t0) { t0.classList.add("speaking"); setTimeout(() => t0.scrollIntoView({ block: "center", behavior: "smooth" }), 80); setTimeout(() => t0.classList.remove("speaking"), 2600); } }
@@ -246,7 +247,7 @@
   V.chapter.mount = (b, c, q) => {
     S.last = { b: +b, c: +c }; save();
     const v = new URLSearchParams(q || "").get("v");
-    fillChapter($("#chap-text"), +b, +c, S.version, v);
+    fillChapter($("#chap-text"), +b, +c, S.version, v); Swipe.ready(+b, +c);
   };
 
   /* Sélecteur livre → chapitre (plein écran) */
@@ -308,26 +309,6 @@
         return `<a class="row" href="#/bible/${x.b}/${x.c}?v=${x.v}"><div class="t"><b>${esc(bookName(x.b))} ${x.c}:${x.v}</b><span class="serif" style="font-size:.9375rem;color:var(--ink-2)">${txt}</span></div></a>`;
       }).join("") + "</div>";
     } catch (e) { box.innerHTML = `<p class="muted">${esc(t("offline_err"))}</p>`; }
-  };
-
-  V.favorites = () => {
-    const keys = [...new Set([...Object.keys(S.fav), ...Object.keys(S.hl)])]
-      .map(k => k.split(":").map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
-    return `${topbar(t("favorites"), { back: true })}
-    <div class="page">
-      ${keys.length ? `<div class="list" id="fav-list">${keys.map(([b, c, v]) => {
-        const k = `${b}:${c}:${v}`;
-        return `<a class="row" href="#/bible/${b}/${c}?v=${v}" data-k="${k}">
-          <span style="width:6px;height:38px;border-radius:4px;flex:none;background:${S.hl[k] ? `var(--hl-${S.hl[k]})` : "var(--gold)"}"></span>
-          <div class="t"><b>${esc(bookName(b))} ${c}:${v}</b><span class="serif vt" style="font-size:.9375rem;color:var(--ink-2)">…</span></div></a>`;
-      }).join("")}</div>` : `<div class="empty"><div class="badge-ico gold">${icon("star", "lg")}</div><b>${esc(t("no_fav"))}</b><p>${esc(t("no_fav_sub"))}</p></div>`}
-    </div>`;
-  };
-  V.favorites.mount = async () => {
-    for (const row of $$("#fav-list .row")) {
-      const [b, c, v] = row.dataset.k.split(":").map(Number);
-      Bible.verses(S.version, { b, c, v1: v, v2: v }).then(vs => { $(".vt", row).textContent = vs.map(x => Bible.clean(x.t)).join(" "); }).catch(() => {});
-    }
   };
 
   /* ───────────────────────── Plan ───────────────────────── */
