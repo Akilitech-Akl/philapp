@@ -7,8 +7,11 @@ PKG=cd.cmplubumbashi.philapp
 OUT=test-out
 mkdir -p "$OUT"
 FAIL=0
-ok()   { echo "✔ $*"; }
-ko()   { echo "✘ $*"; FAIL=1; }
+RES=""
+ok()   { echo "✔ $*"; RES="$RES%0A✔ $*"; }
+ko()   { echo "✘ $*"; RES="$RES%0A✘ $*"; FAIL=1; }
+# alarmes réellement en attente (l'historique d'Android garde aussi les anciennes)
+pending() { adb shell dumpsys alarm | grep -cE "RTC_WAKEUP #[0-9]+: Alarm\{.*$PKG\}"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 tap_text() { # touche le bouton dont le texte commence par $1 (fait défiler si besoin)
   local k
@@ -115,12 +118,15 @@ adb shell dumpsys alarm | grep -q "$PKG" && ok "réveil toujours programmé apr�
 adb shell am force-stop com.android.chrome >/dev/null 2>&1
 adb shell am start -W -n $PKG/.LauncherActivity >/dev/null; sleep 6
 rlog; grep -q "Ouverture : al=1.${HM/:/}.0123456.fr" "$OUT/reveil.log" && ok "le site reçoit l'heure réelle ($HM)" || ko "état réel non transmis"
+N=$(pending); [ "$N" -ge 1 ] && ok "réveil actif : $N alarme(s) en attente" || ko "aucune alarme en attente alors que le réveil est actif"
 send "on=0&t=$HM"
 rlog; grep -q "Désactivé" "$OUT/reveil.log" && ok "désactivation enregistrée" || ko "désactivation perdue"
 adb shell dumpsys alarm > "$OUT/alarm3.txt"
-if grep -E "tag=\*walarm\*:$PKG|\*walarm\*:$PKG" "$OUT/alarm3.txt" | grep -q "REVEIL" && grep -A25 "pending alarms\|Pending alarm" "$OUT/alarm3.txt" | grep -q "$PKG"; then ko "une alarme reste programmée après désactivation"; else ok "plus aucune alarme programmée"; fi
+N=$(pending); [ "$N" = 0 ] && ok "plus aucune alarme programmée" || ko "$N alarme(s) encore programmée(s) après désactivation"
 
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -s PhilappReveil
 echo "Résultat : $([ $FAIL = 0 ] && echo SUCCÈS || echo ÉCHEC)"
+[ $FAIL = 0 ] && L=notice || L=error
+echo "::$L title=Réveil sur Android 14::$RES"
 exit $FAIL
