@@ -3,7 +3,6 @@
   const V = window.VIEWS;
   const en = () => S.lang === "en";
   const tx = (fr, e) => en() ? e : fr;
-  const chip = (ic, k, v) => v ? `<div><dt>${icon(ic, "xs")} ${esc(k)}</dt><dd>${esc(v)}</dd></div>` : "";
 
   /* ───────── Repères dans le plan ───────── */
   /* Jour où le plan ouvre un livre : { livre: [mois, jour] } */
@@ -59,13 +58,12 @@
   }
   function todayCards(cur) {
     const e = planEntry(cur.m, cur.d), done = isDone(cur.m, cur.d), b = currentBook(cur.m, cur.d), bd = bookDays(b);
-    const facts = (BOOK_FACTS[b] || {})[en() ? "en" : "fr"] || [];
     return `<div id="plan-today">
       <a class="ptoday${done ? " done" : ""}" href="#/read/${cur.m + 1}/${cur.d}">
         <span class="t"><small>${esc(done ? t("done_today") : t("reading_today"))}</small><b>${esc(e && e.c ? t("catchup") : readingLabel(e))}</b></span>
         <span class="go">${icon(done ? "check" : "right", "sm")}</span></a>
       <a class="pbook" href="#/book/${b}"><span class="badge-ico gold">${icon("bookopen", "sm")}</span>
-        <span class="t"><small>${esc(tx("Livre en cours", "Current book"))}</small><b>${esc(bookName(b))}</b>${facts[3] ? `<span>${esc(facts[3])}</span>` : ""}
+        <span class="t"><small>${esc(tx("Livre en cours", "Current book"))}</small><b>${esc(bookName(b))}</b>
           <span class="mini"><i style="width:${bd.total ? bd.done / bd.total * 100 : 0}%"></i></span><em>${esc(tx(`${bd.done} sur ${n2(bd.total, "jour", "jours")}`, `${bd.done} of ${n2(bd.total, "day", "days")}`))}</em></span>
         ${icon("right", "sm chev")}</a>
     </div>`;
@@ -134,7 +132,6 @@
     b = +b;
     const c = en() && GUIDE.cards.en[b] ? GUIDE.cards.en[b] : GUIDE.cards.fr[b];
     if (!c) return V.notfound();
-    const f = (window.BOOK_FACTS[b] || {})[en() ? "en" : "fr"] || [];
     const day = (new URLSearchParams(q || "").get("day") || "").match(/^(\d{1,2})-(\d{1,2})$/);
     const e = day && planEntry(day[1] - 1, +day[2]);
     const href = e && e.p ? `#/read/${+day[1]}/${+day[2]}` : `#/bible/${b}/1`;
@@ -150,12 +147,8 @@
         <p>${esc(c.intro)}</p>
         ${start}
       </section>
-      ${f.length ? `<dl class="facts">
-        ${chip("pen", tx("Auteur", "Author"), f[0])}${chip("calendar", tx("Époque", "Period"), f[1])}
-        ${chip("users", tx("Destinataires", "Written to"), f[2])}${chip("key", tx("Thème principal", "Main theme"), f[3])}</dl>` : ""}
       ${c.know ? `<section class="know"><h3>${icon("bulb", "sm")} ${esc(t("did_you_know"))}</h3><p>${esc(c.know)}</p></section>` : ""}
-      <h3 class="sect">${esc(tx("Pour aller plus loin", "Going further"))}</h3>
-      <div class="card bookcard">
+      <div class="card bookcard" style="margin-top:.75rem">
         ${c.keyText ? `<div class="blk key"><h4>${icon("star", "xs")} ${esc(t("key_verse"))}</h4><blockquote>« ${esc(c.keyText)} »</blockquote>
           <div class="small" style="font-weight:700;color:var(--gold-ink)">${esc(c.keyRef)}${c.keyVer ? " (" + esc(c.keyVer) + ")" : ""}</div>
           ${c.why ? `<p class="small" style="margin-top:8px"><b>${esc(t("why_memo"))}</b> ${esc(c.why)}</p>` : ""}</div>` : ""}
